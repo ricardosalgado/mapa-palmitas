@@ -1,6 +1,6 @@
+import { denyEditing } from "@/lib/access-policy";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { getFeatureTaxonomyMap, syncFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, contributions, features, layers } from "@/db/schema";
 import { deriveTaxonomyValues } from "@/lib/taxonomy";
@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, ctx: Ctx) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");
@@ -159,7 +160,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
 }
 
 export async function DELETE(_request: Request, ctx: Ctx) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");

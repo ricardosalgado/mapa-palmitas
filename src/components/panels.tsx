@@ -111,12 +111,14 @@ const IGNORED_PROPS = new Set([
 ]);
 
 export function DetallePanel({
+  readOnly = true,
   feature,
   capas,
   onClose,
   onEdit,
   onEliminar,
 }: {
+  readOnly?: boolean;
   feature: GeoFeature | null;
   capas: Capa[];
   onClose: () => void;
@@ -217,11 +219,11 @@ export function DetallePanel({
       ) : null}
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Btn variant="primary" onClick={() => onEdit(feature)}>
+        {!readOnly && <Btn variant="primary" onClick={() => onEdit(feature)}>
           Proponer corrección
-        </Btn>
+        </Btn>}
         <Btn onClick={onClose}>Cerrar</Btn>
-        {confirmando ? (
+        {!readOnly && (confirmando ? (
           <span className="flex items-center gap-2">
             <Btn variant="danger" onClick={() => void onEliminar(feature.id)}>
               Confirmar retiro
@@ -232,7 +234,7 @@ export function DetallePanel({
           <Btn variant="danger" onClick={() => setConfirmando(true)}>
             Retirar objeto
           </Btn>
-        )}
+        ))}
       </div>
     </div>
   );
@@ -890,7 +892,7 @@ export function ModeracionPanel({
 
 /* ------------------------------------------------------------------ datos */
 
-export function DatosPanel({ stats, onSincronizar }: { stats: Stats | null; onSincronizar: () => Promise<void> }) {
+export function DatosPanel({ stats, onSincronizar, readOnly = true }: { stats: Stats | null; onSincronizar: () => Promise<void>; readOnly?: boolean }) {
   const [sync, setSync] = useState(false);
   if (!stats) return <p className="text-[12.5px] text-mist-400">Cargando inventario…</p>;
   const maxCapa = Math.max(1, ...stats.porCapa.map((c) => c.total));
@@ -932,6 +934,7 @@ export function DatosPanel({ stats, onSincronizar }: { stats: Stats | null; onSi
         ))}
       </ul>
 
+      {!readOnly && <>
       <SectionTitle>Sincronización con OpenStreetMap</SectionTitle>
       <p className="text-[11.5px] leading-relaxed text-mist-400">
         Re-ejecuta la carga de los archivos generados por <span className="font-mono text-teal-signal">scripts/import-osm.py</span>{" "}
@@ -949,6 +952,7 @@ export function DatosPanel({ stats, onSincronizar }: { stats: Stats | null; onSi
       >
         {sync ? "Sincronizando…" : "Sincronizar ahora"}
       </Btn>
+      </>}
 
       <SectionTitle>Importaciones recientes</SectionTitle>
       <ul className="space-y-1">

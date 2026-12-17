@@ -1,5 +1,11 @@
 # Agent Handoff — Mapa Palmitas
 
+## Public viewer continuation — 2026-12-17
+
+Owner approved anonymous reading and administrator-authorized updates only, in one application. Public API mutation handlers now fail closed (403), the proxy allows only explicit GET/HEAD paths, contribution listing is private, editing controls are hidden, and public requests no longer run initialization/seed/backfill. No online admin unlock or invitation redemption exists yet. See `public-viewer-deployment.md` for verification and next steps.
+
+Vercel project `mapa-palmitas` was created without deployment/secrets. Linking GitHub was blocked by a missing Vercel GitHub installation; owner action is required. Staging DB/pooler health passed; no database mutations were performed. Git credentials/branch restrictions remain as below.
+
 ## Current continuation — 2026-12-17 (supersedes historical branch/tool status below)
 
 - Working branch: `arena/0e09f24b-mapa-palmitas`, fixed by the Arena session. Git and GitHub CLI are authenticated here. Do not create/switch to `release/v1.2`.

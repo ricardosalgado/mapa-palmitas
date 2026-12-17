@@ -1,5 +1,8 @@
 # Palmitas · Mapa vivo
 
+> **Actualización 2026-12-17:** una sola aplicación, consulta pública sin login y edición cerrada en servidor. Las rutas ya no inicializan ni siembran la DB al recibir visitas; los controles de edición/importación/moderación están deshabilitados. Node 22.x y lockfile versionado (`npm ci`). Las referencias históricas a inicialización automática más abajo quedan sustituidas por este comportamiento. Ver [despliegue y conexión segura](docs/public-viewer-deployment.md). El proyecto Vercel está creado, pero falta vinculación GitHub, credencial y despliegue; aún no hay mapa público online.
+
+
 Visor cartográfico interactivo del Corregimiento 50 — San Sebastián de Palmitas, Distrito de Medellín. Esta aplicación reúne capas geográficas, filtros transversales, fuentes documentales y un flujo básico de aportes y moderación. La cobertura oficial y comunitaria no es equivalente: cada geometría debe conservar su procedencia, licencia, fecha y nivel de certeza.
 
 > **Estado del alcance:** aplicación en desarrollo. El mapa no sustituye cartografía oficial ni certifica límites, derechos de paso, acceso, seguridad, vigencia normativa o prestación de servicios. La capa actual de límite usa geometría comunitaria OSM; los puntos de veredas son referencias aproximadas, no polígonos oficiales.

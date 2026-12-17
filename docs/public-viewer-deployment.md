@@ -1,0 +1,71 @@
+# Public viewer and deployment handoff — 2026-12-17
+
+## Product decision
+
+One application and codebase: anonymous public reading, editing closed by default. Future updates require explicit administrator authorization (e.g. an in-person workshop or a single-use, temporary invitation). There is no second public/admin edition to keep synchronized. Preview/Production are deployment environments, not separate product versions.
+
+Current implementation does NOT yet issue or redeem invitations and offers no online administrator unlock. This is deliberate: neither a public environment flag, a shared password nor an obscure URL may bypass authorization. Future grants need hashed high-entropy tokens, expiry, atomic one-time redemption, narrow capabilities, revocation, audit, secure cookies, CSRF and abuse protection. An expiring signed token alone does not enforce single use.
+
+## Implemented protection
+
+- `src/proxy.ts` allows only GET/HEAD on explicitly public API paths; all other API paths/methods return uncached 403. Unknown future APIs default to denied.
+- `denyEditing()` unconditionally blocks every existing mutation handler before parsing or DB work, as defense in depth. Contribution listing is blocked too.
+- Public UI hides creation, correction, removal, moderation, import and sync controls. Hiding is not the security boundary.
+- Request handlers no longer import/call `ensureSeeded()`: reads never initialize schema, seed or backfill. The seed module remains available for a future explicitly authorized offline maintenance workflow, not HTTP startup.
+- Statistics return empty maintenance-log arrays rather than expose actor identities. Feature detail no longer returns the raw DB row; inactive-layer features are not available through detail/search.
+- Runtime pool is bounded (3 connections per instance, 10-second idle/connect timeouts). This is not a global connection limit; monitor Supabase pooler and Vercel usage.
+- Public data is still downloadable. Read-only access is not confidentiality or scrape prevention. Review dataset/property privacy before broad community promotion; arbitrary legacy JSONB attributes and authored descriptions must not contain private contacts/secrets. RLS alone does not secure a server connecting as database owner.
+
+## Vercel resources / blocker
+
+Created project `mapa-palmitas`, ID `prj_OmRdctvsVAdooxBg8z0Afj4CQGJN`, in the owner's existing team. Next.js preset; no secrets or deployments created. Git linking was rejected because Vercel's GitHub integration is not installed. Project was then created without Git linkage. Do not create a duplicate project.
+
+Owner action:
+
+1. Open Vercel project `mapa-palmitas` → Settings → Git → Connect Git Repository.
+2. Install/authorize Vercel for **only** `ricardosalgado/mapa-palmitas` when GitHub requests access. Connect that repository to this existing project; do not use a new import wizard that creates another project.
+3. Keep initial preview deployment protection enabled. Do not deploy old `main`: current code is on `arena/0e09f24b-mapa-palmitas`. PR #1 must not be merged automatically.
+4. Node is pinned to 22.x in package.json; a lockfile is now tracked. Build: `npm run build`; install: `npm ci`; project root: repository root; output: Next.js default.
+5. Add a real server-only `DATABASE_URL` through Vercel Settings → Environment Variables, **Sensitive**, **Preview only** initially (optionally scope to the current branch). Do not paste it in chat, Git, logs or Drive. Never use a dummy URL for a hosted preview.
+6. Once Git/secret configuration is complete, the agent can deploy the exact branch as a preview, check logs/health/API and report the resulting URL. The owner then runs map-click, worker, toggles, mobile and visual QA.
+
+The desired `mapa-palmitas.vercel.app` address is not reserved or verified by the project name. No public launch has occurred. Check the actual assigned domain and deployment protection before sharing. A protected Vercel preview may require reviewer login; the eventual public map will not require community login.
+
+## Supabase connection and least privilege
+
+The existing `mapa-palmitas` Supabase project is development/staging. DB and pooler health were checked (healthy); no data, roles, schema, seed or backfill were changed in this continuation. Do not silently designate staging as public production. A stable public launch needs an explicitly approved database/backup plan; the initial protected preview can read existing staging.
+
+Use Supabase Connect → pooler **Transaction** mode for serverless; use the exact host, database and port shown by the dashboard, not a guessed hostname. With a custom DB role, the pooler username is generally `ROLE.PROJECT_REF`; verify with the pooler documentation/configuration. This app uses node-postgres without named prepared statements. Keep TLS enabled with certificate verification (configure the trusted Supabase CA if required); do not fix connection errors with `rejectUnauthorized: false`.
+
+The preferred runtime credential is a dedicated non-owner, non-superuser, non-BYPASSRLS reader. The following is a review template for the DB owner, **not executed**, and is not a schema migration or automatic seed:
+
+```sql
+-- Run only after owner approval and checking existing grants/RLS.
+CREATE ROLE palmitas_viewer LOGIN NOINHERIT;
+GRANT CONNECT ON DATABASE postgres TO palmitas_viewer;
+GRANT USAGE ON SCHEMA public TO palmitas_viewer;
+GRANT SELECT ON public.layers, public.features, public.sources,
+  public.taxonomy_terms, public.feature_taxonomies TO palmitas_viewer;
+-- Existing public layer/stats queries use only contribution status counts.
+GRANT SELECT (layer_id, estado) ON public.contributions TO palmitas_viewer;
+ALTER ROLE palmitas_viewer SET default_transaction_read_only = on;
+ALTER ROLE palmitas_viewer SET statement_timeout = '10s';
+```
+
+Set the role password privately using a trusted local PostgreSQL client (`\password palmitas_viewer` in psql), not a committed SQL literal or chat. A passwordless new role cannot authenticate via password until configured. Keep the generated password in a password manager and transfer the assembled/URL-encoded URI straight into Vercel Sensitive storage. If the owner cannot use that client, agree a secure dashboard workflow before proceeding; never request the password in chat.
+
+Before deployment, inspect inherited PUBLIC privileges and existing RLS policies; explicit grants do not remove inherited privileges and RLS may deny reads to a new role. Do not grant BYPASSRLS to solve that. Verify SELECT/count queries with the reader, ensure INSERT/UPDATE/DELETE/CREATE fail, and verify private contribution fields/maintenance tables cannot be selected. Role provisioning and these DB tests are still pending. Read-only default transaction mode alone is not a replacement for privilege restrictions.
+
+No Supabase publishable/anon/service-role API key is needed for this server-side PostgreSQL connection. Never add a service-role key to client code. No agent skills are required to deploy; none were installed.
+
+## Verification
+
+- `npm run test:policy`: 7 unit/static-policy tests passed. Node 22 emits a module-type warning; no browser E2E implied.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed, one pre-existing font warning in layout.tsx:30.
+- `npm run build`: passed with a non-routable build-only DATABASE_URL. No DB connectivity validated.
+- `node scripts/test-public-api.mjs`: local production server with dummy DB URL; 15 denied requests returned 403; trailing-slash POST redirected 308 then 403 with method preserved. Root shell returned 200. No reads against staging and no DB writes performed. Local test server was stopped.
+- `git diff --check`: passed.
+- Lockfile audit reports 4 moderate vulnerabilities; no forced upgrades performed. Review before broad production rollout.
+
+Remaining: GitHub installation, least-privilege credential provisioning, Preview secret setup, real hosted deployment and API integration, manual browser QA, dataset privacy review, production DB/backup decision and explicit public-launch approval.

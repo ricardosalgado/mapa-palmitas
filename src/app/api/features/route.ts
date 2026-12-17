@@ -1,6 +1,6 @@
+import { denyEditing } from "@/lib/access-policy";
 import { asc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { activities, contributions, features, layers } from "@/db/schema";
 import { getFeatureTaxonomyMap, syncFeatureTaxonomies } from "@/db/taxonomies";
 import { deriveTaxonomyValues, type TaxonomyValues } from "@/lib/taxonomy";
@@ -38,7 +38,6 @@ function taxonomyForFeature(
 }
 
 export async function GET(request: Request) {
-  await ensureSeeded();
   const url = new URL(request.url);
   const query = url.searchParams.get("q")?.trim();
   const requested = url.searchParams.get("layers")?.split(",").map((s) => s.trim()).filter(Boolean);
@@ -72,6 +71,7 @@ export async function GET(request: Request) {
     const taxonomyMap = await getFeatureTaxonomyMap(rows.map(({ feature }) => feature.id));
     const resultados = rows.flatMap(({ feature }) => {
       const layer = layerById.get(feature.layerId);
+      if (!layer) return [];
       const properties = feature.properties as Record<string, unknown>;
       const taxonomies = taxonomyForFeature(feature.id, layer?.slug ?? "", properties, taxonomyMap);
       const geo = rowToGeoJSON(feature, layer, taxonomies);
@@ -121,7 +121,8 @@ export async function GET(request: Request) {
 
 /** Aporte ciudadano: por defecto crea una propuesta que entra a la cola de moderación. */
 export async function POST(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await readJson<Record<string, unknown>>(request);

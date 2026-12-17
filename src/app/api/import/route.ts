@@ -1,6 +1,6 @@
+import { denyEditing } from "@/lib/access-policy";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { syncFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, features, importBatches, layers } from "@/db/schema";
 import { GROUPS } from "@/lib/catalog";
@@ -30,7 +30,8 @@ type IncomingFeature = {
  * (o crear una nueva) con datos de GeoMedellín, ArcGIS Hub, uMap, QGIS, GPS, etc.
  */
 export async function POST(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await readJson<Record<string, unknown>>(request);

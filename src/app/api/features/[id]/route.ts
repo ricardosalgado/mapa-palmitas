@@ -1,6 +1,6 @@
+import { denyEditing } from "@/lib/access-policy";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { getFeatureTaxonomyMap, syncFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, features, layers } from "@/db/schema";
 import {
@@ -18,19 +18,20 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, ctx: Ctx) {
-  await ensureSeeded();
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");
   const [row] = await db.select().from(features).where(eq(features.id, numeric)).limit(1);
   if (!row) return fail("Objeto no encontrado", 404);
   const [layer] = await db.select().from(layers).where(eq(layers.id, row.layerId)).limit(1);
+  if (!layer?.activa) return fail("Objeto no encontrado", 404);
   const taxonomies = (await getFeatureTaxonomyMap([row.id])).get(row.id);
-  return ok({ feature: rowToGeoJSON(row, layer ?? null, taxonomies), raw: row });
+  return ok({ feature: rowToGeoJSON(row, layer ?? null, taxonomies) });
 }
 
 export async function PATCH(request: Request, ctx: Ctx) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");
@@ -89,7 +90,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
 }
 
 export async function DELETE(request: Request, ctx: Ctx) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");

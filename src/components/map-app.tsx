@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { EDITING_ENABLED } from "@/lib/access-policy";
 import { BASEMAPS, ESTADO_LABELS, GROUPS, MAP_BOUNDS, ROAD_CLASSES, VEREDAS_OFICIALES } from "@/lib/catalog";
 import { TAXONOMY_GROUPS, type TaxonomyProperty, type TaxonomyValues } from "@/lib/taxonomy";
 import { api, type Aporte, type Capa, type CapasGeoJSON, type GeoFeature, type Grupo, type Stats } from "@/lib/client";
@@ -80,6 +81,7 @@ export default function MapApp() {
   }, []);
 
   const refreshAportes = useCallback(async () => {
+    if (!EDITING_ENABLED) return;
     try {
       const res = await api.aportes("pendiente");
       setAportes(res.aportes);
@@ -108,7 +110,7 @@ export default function MapApp() {
       setCargando(true);
       setError(null);
       try {
-        const [capasRes, statsRes] = await Promise.all([api.capas(), api.stats(), api.aportes("pendiente")]);
+        const [capasRes, statsRes] = await Promise.all([api.capas(), api.stats()]);
         setCapas(capasRes.capas);
         setGrupos(capasRes.grupos);
         setStats(statsRes);
@@ -264,6 +266,7 @@ export default function MapApp() {
             3D
           </HeaderButton>
           <span className="mx-1 h-6 w-px bg-night-700" />
+          {EDITING_ENABLED && <>
           <HeaderButton
             active={panel === "aportar" && !selected}
             onClick={() => {
@@ -282,6 +285,8 @@ export default function MapApp() {
           <HeaderButton active={panel === "moderacion"} onClick={() => setPanel("moderacion")} badge={pendientes}>
             Moderación
           </HeaderButton>
+          </>}
+          <span className="text-xs text-mist-400">Consulta pública · edición cerrada</span>
           <HeaderButton active={panel === "datos"} onClick={() => setPanel("datos")}>
             Datos
           </HeaderButton>
@@ -457,12 +462,14 @@ export default function MapApp() {
               );
             })}
 
+            {EDITING_ENABLED && (
             <button
               onClick={() => setPanel("nueva-capa")}
               className="mt-4 w-full rounded-md border border-dashed border-night-600 px-3 py-2 text-[12px] text-mist-400 transition hover:border-amber-signal hover:text-amber-signal"
             >
               + Agregar nueva capa temática
             </button>
+            )}
           </div>
 
           <div className="mt-auto border-t border-night-800 px-4 py-3">
@@ -514,7 +521,7 @@ export default function MapApp() {
             {stats ? (
               <>
                 {" "}· <span className="text-teal-signal">{stats.resumen.verificados}</span> verificados en OSM ·{" "}
-                <span className="text-amber-signal">{pendientes}</span> aportes por moderar
+                {EDITING_ENABLED && <><span className="text-amber-signal">{pendientes}</span> aportes por moderar</>}
               </>
             ) : null}
           </div>
@@ -539,6 +546,7 @@ export default function MapApp() {
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
               {panel === "detalle" && (
                 <DetallePanel
+                  readOnly={!EDITING_ENABLED}
                   feature={selected}
                   capas={capas}
                   onClose={() => setPanel(null)}
@@ -562,7 +570,7 @@ export default function MapApp() {
                   }}
                 />
               )}
-              {panel === "aportar" && (
+              {EDITING_ENABLED && panel === "aportar" && (
                 <AportarPanel
                   key={selected ? `feature-${selected.id}` : "new-feature"}
                   capas={capas}
@@ -586,7 +594,7 @@ export default function MapApp() {
                   onError={(mensaje) => notify("error", mensaje)}
                 />
               )}
-              {panel === "importar" && (
+              {EDITING_ENABLED && panel === "importar" && (
                 <ImportarPanel
                   capas={capas}
                   onDone={async (resumen) => {
@@ -599,7 +607,7 @@ export default function MapApp() {
                   onError={(mensaje) => notify("error", mensaje)}
                 />
               )}
-              {panel === "nueva-capa" && (
+              {EDITING_ENABLED && panel === "nueva-capa" && (
                 <NuevaCapaPanel
                   grupos={grupos}
                   onDone={async () => {
@@ -610,7 +618,7 @@ export default function MapApp() {
                   onError={(mensaje) => notify("error", mensaje)}
                 />
               )}
-              {panel === "moderacion" && (
+              {EDITING_ENABLED && panel === "moderacion" && (
                 <ModeracionPanel
                   aportes={aportes}
                   onRefresh={refreshAportes}
@@ -639,6 +647,7 @@ export default function MapApp() {
               )}
               {panel === "datos" && (
                 <DatosPanel
+                  readOnly={!EDITING_ENABLED}
                   stats={stats}
                   onSincronizar={async () => {
                     try {

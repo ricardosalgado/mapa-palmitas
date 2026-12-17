@@ -37,7 +37,7 @@ Maintain the collaborative map for San Sebastián de Palmitas, Medellín. The re
 ## Local setup and checks
 
 1. Use a supported Node.js release compatible with the pinned Next.js dependencies.
-2. Install dependencies with `npm install` (the repository currently has no committed lockfile).
+2. Install dependencies with `npm ci` (the lockfile is committed).
 3. Set `DATABASE_URL` in an untracked `.env.local` pointing to a disposable development PostgreSQL database. `src/db/index.ts` requires this variable at module load. Never use production for schema experiments.
 4. Run `npm run dev` and open `http://localhost:3000`.
 5. Before handing off code, run:
@@ -46,14 +46,14 @@ Maintain the collaborative map for San Sebastián de Palmitas, Medellín. The re
    - `npm run build` with a valid build-time `DATABASE_URL`
    - `git diff --check`
 
-The first API access calls `ensureSchema()` (runtime `CREATE TABLE/INDEX IF NOT EXISTS`), then ensures the taxonomy catalog. If `layers` is empty, `ensureSeeded()` loads the initial layer/data/source/demo-contribution snapshot; otherwise it performs additive taxonomy backfill and returns. The current runtime DDL does not alter existing columns. Drizzle Kit is not the migration/deployment mechanism for this app; structural changes to an existing database need a reviewed, versioned SQL migration, tested against a disposable database and kept aligned with `src/db/schema.ts` and runtime DDL. A successful build is not a database migration/integration test. There is no formal `npm test` script yet; do not imply browser E2E coverage unless it was actually run.
+Public HTTP handlers are read-only and must never call seed, schema initialization or taxonomy backfill. `src/proxy.ts` uses an allowlist for public GET/HEAD API routes; every mutation handler also denies editing before doing work. No runtime environment flag can open editing. Public contribution listing is blocked. Preserve these boundaries until a reviewed, scoped, expiring administrator-grant design is implemented. The retained `src/db/seed.ts` is offline maintenance code only; a new database must be explicitly provisioned before serving traffic. See `docs/public-viewer-deployment.md` for the deployment/credential handoff. Successful build and HTTP-denial checks do not prove DB connectivity or browser E2E coverage. A committed lockfile and Node 22.x pin now make installation reproducible; use `npm ci`.
 
 ## Database and deployment safety
 
 - Test schema/backfill against both an empty PostgreSQL database and a disposable copy of existing data before deploying schema changes.
 - Do not run migrations or destructive backfills against production without explicit approval, a backup, and a documented rollback plan.
 - `DATABASE_URL` must be configured in every Vercel runtime environment that serves the app. Keep it server-side and secret; never expose it with a `NEXT_PUBLIC_` prefix.
-- The initial V1.1 schema is recorded in `supabase/migrations/20261216173649_init_palmitas_v11_schema.sql` and is mirrored by the idempotent runtime DDL in `src/db/migrate.ts`. Keep both aligned. The Supabase staging schema is initialized; the app still seeds layers/data on its first successful API request.
+- The initial V1.1 schema is recorded in `supabase/migrations/20261216173649_init_palmitas_v11_schema.sql` and is mirrored by the idempotent runtime DDL in `src/db/migrate.ts`. Keep both aligned. The Supabase staging schema/data are initialized; public HTTP requests must not seed or backfill them.
 - A Vercel preview is meaningful only when it has a reachable staging database. Do not create a misleading deployment with a dummy runtime URL.
 
 ## Current handoff
