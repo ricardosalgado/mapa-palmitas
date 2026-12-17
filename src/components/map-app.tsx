@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { EDITING_ENABLED } from "@/lib/access-policy";
-import { BASEMAPS, ESTADO_LABELS, GROUPS, MAP_BOUNDS, ROAD_CLASSES, VEREDAS_OFICIALES } from "@/lib/catalog";
+import { BASEMAPS, DEFAULT_BASEMAP_ID, ESTADO_LABELS, GROUPS, MAP_BOUNDS, ROAD_CLASSES, VEREDAS_OFICIALES } from "@/lib/catalog";
 import { TAXONOMY_GROUPS, type TaxonomyProperty, type TaxonomyValues } from "@/lib/taxonomy";
 import { api, type Aporte, type Capa, type CapasGeoJSON, type GeoFeature, type Grupo, type Stats } from "@/lib/client";
 import type { FocusTarget } from "@/components/map-view";
@@ -39,7 +39,7 @@ export default function MapApp() {
   const [grupos, setGrupos] = useState<Grupo[]>(GROUPS);
   const [data, setData] = useState<CapasGeoJSON>({});
   const [visible, setVisible] = useState<string[]>([]);
-  const [basemapId, setBasemapId] = useState("claro");
+  const [basemapId, setBasemapId] = useState<string>(DEFAULT_BASEMAP_ID);
   const [hillshade, setHillshade] = useState(false);
   const [terrain3d, setTerrain3d] = useState(false);
   const [panel, setPanel] = useState<PanelId>(null);

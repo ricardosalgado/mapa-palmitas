@@ -187,7 +187,7 @@ export function DetallePanel({
           label="Coordenadas"
           value={firstCoordText(feature.geometry?.coordinates)}
         />
-        <Info label="Aportado por" value={String(props.aportado_por ?? "—")} />
+        {props.aportado_por ? <Info label="Aportado por" value={String(props.aportado_por)} /> : null}
         <Info label="Tipo geometría" value={feature.geometry?.type ?? "—"} />
       </dl>
 
@@ -1225,7 +1225,7 @@ export function InvestigacionPanel({ onError }: { onError: (mensaje: string) => 
           <li className="rounded-md border border-night-700 bg-night-950/60 p-3 text-[11.5px] leading-relaxed text-mist-400">
             <span className="font-display text-[12px] font-semibold text-mist-100">Atribución del visor: </span>
             los datos derivados de OpenStreetMap se usan bajo ODbL 1.0 (© colaboradores de OpenStreetMap); los datos del
-            Distrito de Medellín bajo CC BY-SA 4.0 (GeoMedellín – DAP). Las teselas base son de CARTO, OpenTopoMap y
+            Distrito de Medellín bajo CC BY-SA 4.0 (GeoMedellín – DAP). Las teselas base son de OpenStreetMap, OpenTopoMap y
             Esri con su respectivo crédito; el modelo de elevación proviene de AWS Terrain Tiles (datos abiertos).
           </li>
         </ul>

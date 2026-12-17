@@ -1,5 +1,8 @@
 # Palmitas · Mapa vivo
 
+> **Piloto actualizado:** el propietario confirmó conexión y visualización en escritorio en la preview protegida. OSM estándar pasa a ser el mapa base inicial; las opciones CARTO quedan pausadas por su aviso de API key. La API minimiza atributos públicos sin borrar datos almacenados. La adaptación móvil mediante paneles plegables está pendiente: ver [backlog y criterios](docs/product-backlog.md). Esta nota sustituye los estados históricos de publicación inferiores.
+
+
 > **Actualización 2026-12-17:** una sola aplicación, consulta pública sin login y edición cerrada en servidor. Las rutas ya no inicializan ni siembran la DB al recibir visitas; los controles de edición/importación/moderación están deshabilitados. Node 22.x y lockfile versionado (`npm ci`). Las referencias históricas a inicialización automática más abajo quedan sustituidas por este comportamiento. Ver [despliegue y conexión segura](docs/public-viewer-deployment.md). El proyecto Vercel está creado, pero falta vinculación GitHub, credencial y despliegue; aún no hay mapa público online.
 
 

@@ -1,5 +1,13 @@
 # Agent Handoff — Mapa Palmitas
 
+## Owner-confirmed working Preview and pilot follow-up — 2026-12-17
+
+Owner confirms e4759c6 Preview health OK and desktop visualization working after official CA configuration. No independent browser E2E claimed. The Android Chrome screenshot shows panels overwhelming the map: logged as a future map-first draggable/collapsible sheet iteration in `product-backlog.md`, NOT fixed in this pass.
+
+CARTO key-watermark basemaps are paused in the active catalog; OSM standard is initial, with existing topo/satellite alternatives. No thematic styles/geometries changed. A read-only metadata inventory found phone fields and nested OSM tags; public serialization now allowlists scalar cartographic metadata and excludes unreviewed contacts/authors/nested/unknown properties. No stored data changed. Descriptions/source text still need editorial review.
+
+See `product-backlog.md` for QA criteria, OSM tile-policy constraints and public release gates. Main/production remain untouched; explicit Preview only.
+
 ## Confirmed TLS failure — 2026-12-17
 
 Owner reports health reason tls_certificate. Added server-only DATABASE_CA_CERT support with strict validation and full peer/hostname verification; URL SSL parameters are removed before pg parsing to preserve the custom CA. Insecure modes/file paths are rejected. 12 tests/checks passed; build is compilation only. Awaiting official project database CA from owner (public .crt/.pem only, never credentials/private keys) before Preview env configuration and explicit new deployment. Not yet deployed; not a confirmed DB fix. Older immutable deployment URLs do not update. See deployment handoff.

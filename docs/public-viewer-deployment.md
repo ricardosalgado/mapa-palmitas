@@ -1,5 +1,13 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Owner-confirmed recovery and pilot follow-up — 2026-12-17
+
+Official Supabase Root 2021 CA was supplied by the owner from the dashboard, parsed/verified and configured as Sensitive DATABASE_CA_CERT for Preview/current branch only. Fingerprint SHA256: 80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA; valid through 2031-04-26. No private key or database secret was read. Explicit deployment dpl_J5PmNG5nNyccwiQy6H9QE5JPYVzg from e4759c6 reached READY. Owner now confirms health OK and desktop map working; agent API/browser E2E remains blocked by preview protection, not performed.
+
+Current follow-up pauses CARTO key-watermark basemaps and selects OSM standard initially, with copyright link and existing topo/satellite alternatives. Read-only DB inventory found telephone/nested imported fields; public GeoJSON now uses a scalar cartographic allowlist and omits unreviewed author/contact/address/nested/unknown attributes. Taxonomies, geometry, source attribution and style-driving road fields are preserved. No data/schema/role changes. Free-text editorial review is still pending.
+
+Android panel-overload is recorded for a later responsive mobile-sheet iteration, NOT solved by this pass. See `product-backlog.md` for acceptance and launch gates. Latest checks: 15 tests, typecheck, lint (known warning), build (dummy compilation-only URL) and diff check passed. No production deployment/merge approved.
+
 ## Confirmed TLS failure / CA support — 2026-12-17
 
 Owner reports diagnostic health `{"ok":false,"reason":"tls_certificate"}`. This confirms certificate verification failure, not a password/permission failure; the exact certificate-chain/hostname/expiry subcause is not yet captured. Do not claim the database is fixed. The old immutable c240fa8 deployment will not pick up newer code or configuration.

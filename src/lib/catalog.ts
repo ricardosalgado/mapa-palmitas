@@ -289,16 +289,17 @@ export type BasemapDef = {
   uiScheme: "light" | "dark";
 };
 
+// CARTO choices are paused after the hosted pilot returned API KEY REQUIRED.
+// Restore only after configuring and verifying an authorized provider plan.
+export const DEFAULT_BASEMAP_ID = "osm";
+
 export const BASEMAPS: BasemapDef[] = [
   {
-    id: "claro",
-    nombre: "Claro (CARTO)",
-    tiles: [
-      "https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-      "https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-      "https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
-    ],
-    attribution: "© OpenStreetMap contributors, © CARTO",
+    id: "osm",
+    nombre: "OSM estándar",
+    tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+    maxzoom: 19,
     uiScheme: "light",
   },
   {
@@ -321,23 +322,6 @@ export const BASEMAPS: BasemapDef[] = [
     ],
     attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
     uiScheme: "dark",
-  },
-  {
-    id: "oscuro",
-    nombre: "Oscuro (CARTO)",
-    tiles: [
-      "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-      "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-    ],
-    attribution: "© OpenStreetMap contributors, © CARTO",
-    uiScheme: "dark",
-  },
-  {
-    id: "osm",
-    nombre: "OSM estándar",
-    tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-    attribution: "© OpenStreetMap contributors",
-    uiScheme: "light",
   },
 ];
 

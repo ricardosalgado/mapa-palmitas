@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicFeatureProperties } from "@/lib/public-feature-properties";
 import type { FeatureRow, LayerRow } from "@/db/schema";
 import type { TaxonomyValues } from "@/lib/taxonomy";
 
@@ -97,7 +98,7 @@ export function rowToGeoJSON(
     type: "Feature",
     id: row.id,
     properties: {
-      ...(row.properties as Record<string, unknown>),
+      ...publicFeatureProperties(row.properties),
       ...(taxonomies ?? {}),
       feature_id: row.id,
       layer_slug: layer?.slug ?? null,
@@ -112,7 +113,6 @@ export function rowToGeoJSON(
       precision: row.precision,
       fuente: row.fuente,
       fuente_url: row.fuenteUrl,
-      aportado_por: row.aportadoPor,
       actualizado: row.updatedAt,
     },
     geometry: (row.geometry as Geometry) ?? null,
