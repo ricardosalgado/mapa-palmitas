@@ -1,5 +1,19 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Preview failure and safe diagnostics — 2026-12-17
+
+The owner set the reader password and stored Sensitive DATABASE_URL variables for Preview, both generic and branch-specific. Vercel metadata confirms both scopes (values were not decrypted). The branch-specific variable takes precedence; two scopes alone are not evidence of a bad connection string. The secret-edit form's placeholder is not proof of the stored value.
+
+Preview `dpl_3hYEWWCGeqBKdsMV52ka2e27roAr` at commit c240fa8 reached READY, but the owner reported `/api/health` → `{"ok":false}`, data APIs 500 and no layers. DB connectivity is therefore NOT validated. CARTO displays API KEY REQUIRED; other basemaps reportedly work. Leave that separate provider issue for a later iteration as requested; do not modify geometry/styles to fix it.
+
+`/api/health` now uses a direct read-only `select 1` and returns only fixed failure categories, HTTP 503 and no-store on failure. No driver messages, URLs, credentials or stack traces are serialized. Categories distinguish TLS certificates, authentication, pooler identity, network, permissions, connection limits and configuration. No TLS verification bypass, secret retrieval, DB mutation or password reset was introduced. The exact production cause remains pending the diagnostic response from the protected preview.
+
+Vercel project metadata still reports preview authentication enabled. The owner's browser may reuse its existing Vercel session; absence of a login prompt does not prove public access. Check in an incognito window if needed; do not disable protection for diagnosis.
+
+A prior Git push triggered an unexpected production-target build, which was canceled before readiness (dpl_13VKYL5GWkNKKDMdvJW5EPd47Gg9). `vercel.json` now disables Git-triggered automatic deployments; use explicit controlled Preview deployments until rollout is reviewed. This does not change public API write protections.
+
+Checks for the diagnostic change: 9 unit/static tests passed; typecheck passed; lint passed with the known layout font warning; build passed with a dummy build-only URL (not DB validation); diff check passed.
+
 ## Latest provisioning status — 2026-12-17
 
 The owner confirmed GitHub connection; Vercel `get_project` verifies the link to `ricardosalgado/mapa-palmitas`, production branch `main`, and no deployments. The current application code remains on the Arena branch; do not deploy the old main code.

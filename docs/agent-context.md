@@ -1,5 +1,9 @@
 # Agent Handoff — Mapa Palmitas
 
+## Preview connection failure — 2026-12-17
+
+Preview c240fa8 built successfully, but owner confirms health false/data 500. Reader password and Preview secret setup are owner-confirmed; real DB connection is failing, not validated. Added credential-safe health failure categories to distinguish TLS/auth/pooler/network without exposing driver errors. No secret values read, TLS checks disabled, DB data changed, or seed/backfill run. CARTO key watermark is a separate reported issue deferred by owner. Automatic Git deployments are disabled in vercel.json after the earlier canceled production-target build; deploy explicitly to Preview. See deployment handoff for evidence and diagnostic status.
+
 ## Public viewer continuation — 2026-12-17
 
 Owner approved anonymous reading and administrator-authorized updates only, in one application. Public API mutation handlers now fail closed (403), the proxy allows only explicit GET/HEAD paths, contribution listing is private, editing controls are hidden, and public requests no longer run initialization/seed/backfill. No online admin unlock or invitation redemption exists yet. See `public-viewer-deployment.md` for verification and next steps.
