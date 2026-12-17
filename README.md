@@ -91,7 +91,9 @@ done
 
 `/api/health` solo valida conexión SQL; las otras rutas consultan el flujo de la aplicación. No presentes respuestas 200 como prueba de QA visual.
 
-### Regresión visual V1.2 y comportamiento de selección pendiente
+### Regresión visual V1.2 y selección
+
+**Actualización 2026-12-17:** el hit test ahora excluye límites y puntos veredales de referencia; el clic sin hit conserva la limpieza de selección sin enfoque. La descripción e hipótesis históricas de abajo motivaron el arreglo, pero la reproducción y aceptación visual siguen pendientes. Ver [`docs/map-click-qa.md`](docs/map-click-qa.md) para evidencia, pruebas y pasos de QA.
 
 Las correcciones locales de renderizado V1.2:
 

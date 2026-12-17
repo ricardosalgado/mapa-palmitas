@@ -1,5 +1,13 @@
 # Agent Handoff — Mapa Palmitas
 
+## Current continuation — 2026-12-17 (supersedes historical branch/tool status below)
+
+- Working branch: `arena/0e09f24b-mapa-palmitas`, fixed by the Arena session. Git and GitHub CLI are authenticated here. Do not create/switch to `release/v1.2`.
+- Remote inspection found only `main` at `2a535de`; no version branch, tags, releases or PRs. The reviewed Drive snapshot was restored in commit `0fd0fb3`, without changing GeoJSON data.
+- The click fix excludes boundary/vereda reference overlays from thematic hit tests and shares the policy with the hover cursor. Empty clicks retain the existing selection-clear-only path. No DB or style edits were needed for this fix.
+- See [`map-click-qa.md`](map-click-qa.md) for static callback evidence, checks and **manual browser QA pending**. The actual hit/UUID and La Suiza jump were not reproduced in a browser here.
+- No staging mutation or deployment was performed. Historical pending-fix and branch/publication statements below describe the transferred snapshot.
+
 **Snapshot date:** 2026-12-16  
 **Audience:** coding agents and maintainers  
 **Owner communication:** Spanish by default; repository agent guidance is English.

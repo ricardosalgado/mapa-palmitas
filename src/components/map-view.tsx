@@ -12,6 +12,7 @@ import type {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BASEMAPS, DEM_SOURCE, MAP_BOUNDS, MAP_CENTER, MAP_ZOOM, ROAD_CLASSES } from "@/lib/catalog";
 import type { CapasGeoJSON, GeoFeature } from "@/lib/client";
+import { isSelectableMapLayer } from "@/lib/map-selection";
 
 export type FocusTarget = { lon: number; lat: number; zoom?: number; nonce: number } | null;
 
@@ -288,11 +289,9 @@ export default function MapView(props: Props) {
       const { pickMode, onPick, onSelect } = handlersRef.current;
       const clickable = map
         .getStyle()
-        .layers.filter(
-          (l: LayerSpecification) => l.id.includes(":circle") || l.id.includes(":line") || l.id.includes(":fill"),
-        )
+        .layers.filter(isSelectableMapLayer)
         .map((l: LayerSpecification) => l.id);
-      const hits = map.queryRenderedFeatures(event.point, { layers: clickable });
+      const hits = clickable.length ? map.queryRenderedFeatures(event.point, { layers: clickable }) : [];
       if (hits.length && !pickMode) {
         const hit = hits[0];
         const slug = hit.layer.id.split(":")[0];
@@ -314,11 +313,9 @@ export default function MapView(props: Props) {
     map.on("mousemove", (event: MapMouseEvent) => {
       const clickable = map
         .getStyle()
-        .layers.filter(
-          (l: LayerSpecification) => l.id.endsWith(":circle") || l.id.endsWith(":line") || l.id.endsWith(":fill"),
-        )
+        .layers.filter(isSelectableMapLayer)
         .map((l: LayerSpecification) => l.id);
-      const hits = map.queryRenderedFeatures(event.point, { layers: clickable });
+      const hits = clickable.length ? map.queryRenderedFeatures(event.point, { layers: clickable }) : [];
       map.getCanvas().style.cursor = hits.length
         ? "pointer"
         : handlersRef.current.pickMode
