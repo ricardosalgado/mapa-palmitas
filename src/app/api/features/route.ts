@@ -2,6 +2,8 @@ import { asc, eq, ilike, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { ensureSeeded } from "@/db/seed";
 import { activities, contributions, features, layers } from "@/db/schema";
+import { getFeatureTaxonomyMap, syncFeatureTaxonomies } from "@/db/taxonomies";
+import { deriveTaxonomyValues, type TaxonomyValues } from "@/lib/taxonomy";
 import { VEREDAS_OFICIALES } from "@/lib/catalog";
 import {
   anchorOf,
@@ -15,12 +17,38 @@ import {
 
 export const dynamic = "force-dynamic";
 
+function selectedValues(url: URL, key: string): string[] {
+  return [...new Set((url.searchParams.get(key) ?? "").split(",").map((value) => value.trim()).filter(Boolean))];
+}
+
+function matchesTaxonomyFilters(values: TaxonomyValues, filters: TaxonomyValues): boolean {
+  return (Object.keys(filters) as (keyof TaxonomyValues)[]).every((key) => {
+    const selected = filters[key];
+    return !selected.length || selected.some((code) => values[key].includes(code));
+  });
+}
+
+function taxonomyForFeature(
+  featureId: number,
+  layerSlug: string,
+  properties: Record<string, unknown>,
+  taxonomyMap: Map<number, TaxonomyValues>,
+): TaxonomyValues {
+  return taxonomyMap.get(featureId) ?? deriveTaxonomyValues(layerSlug, properties);
+}
+
 export async function GET(request: Request) {
   await ensureSeeded();
   const url = new URL(request.url);
   const query = url.searchParams.get("q")?.trim();
   const requested = url.searchParams.get("layers")?.split(",").map((s) => s.trim()).filter(Boolean);
   const vereda = url.searchParams.get("vereda")?.trim();
+  const filters: TaxonomyValues = {
+    vocaciones: selectedValues(url, "vocaciones"),
+    productos: selectedValues(url, "productos"),
+    modalidades: selectedValues(url, "modalidades"),
+    funciones_red: selectedValues(url, "funciones_red"),
+  };
 
   const allLayers = await db.select().from(layers).where(eq(layers.activa, true)).orderBy(asc(layers.orden));
   const layerById = new Map(allLayers.map((row) => [row.id, row]));
@@ -41,16 +69,19 @@ export async function GET(request: Request) {
         ),
       )
       .limit(60);
-    return ok({
-      tipo: "busqueda",
-      query,
-      resultados: rows
-        .map(({ feature }) => ({
-          ...rowToGeoJSON(feature, layerById.get(feature.layerId)),
-          anchor: anchorOf(feature.geometry as never),
-        }))
-        .filter((item) => item.anchor),
+    const taxonomyMap = await getFeatureTaxonomyMap(rows.map(({ feature }) => feature.id));
+    const resultados = rows.flatMap(({ feature }) => {
+      const layer = layerById.get(feature.layerId);
+      const properties = feature.properties as Record<string, unknown>;
+      const taxonomies = taxonomyForFeature(feature.id, layer?.slug ?? "", properties, taxonomyMap);
+      const geo = rowToGeoJSON(feature, layer, taxonomies);
+      const featureVereda = String(feature.vereda ?? geo.properties.vereda ?? "");
+      if (vereda && vereda !== "todas" && featureVereda !== vereda) return [];
+      if (!matchesTaxonomyFilters(taxonomies, filters)) return [];
+      const anchor = anchorOf(feature.geometry as never);
+      return anchor ? [{ ...geo, anchor }] : [];
     });
+    return ok({ tipo: "busqueda", query, resultados });
   }
 
   if (!targetLayers.length) return ok({ tipo: "capas", capas: {} });
@@ -60,6 +91,7 @@ export async function GET(request: Request) {
     .from(features)
     .where(inArray(features.layerId, targetLayers.map((row) => row.id)))
     .orderBy(asc(features.id));
+  const taxonomyMap = await getFeatureTaxonomyMap(rows.map(({ feature }) => feature.id));
 
   const capas: Record<string, { type: string; features: ReturnType<typeof rowToGeoJSON>[] }> = {};
   for (const layer of targetLayers) {
@@ -68,7 +100,10 @@ export async function GET(request: Request) {
   for (const { feature } of rows) {
     const layer = layerById.get(feature.layerId);
     if (!layer) continue;
-    const geo = rowToGeoJSON(feature, layer);
+    const properties = feature.properties as Record<string, unknown>;
+    const taxonomies = taxonomyForFeature(feature.id, layer.slug, properties, taxonomyMap);
+    if (!matchesTaxonomyFilters(taxonomies, filters)) continue;
+    const geo = rowToGeoJSON(feature, layer, taxonomies);
     if (vereda && vereda !== "todas") {
       const featureVereda = String(feature.vereda ?? geo.properties.vereda_referencial ?? "");
       if (featureVereda !== vereda) continue;
@@ -112,7 +147,13 @@ export async function POST(request: Request) {
   const autor = String(body.autor ?? "Anónimo").trim();
   const descripcion = body.descripcion ? String(body.descripcion) : null;
   const categoria = body.categoria ? String(body.categoria) : null;
-  const properties = (body.properties ?? {}) as Record<string, unknown>;
+  const rawProperties = (body.properties ?? {}) as Record<string, unknown>;
+  const taxonomyValues = deriveTaxonomyValues(layer.slug, rawProperties);
+  const properties = {
+    ...rawProperties,
+    ...taxonomyValues,
+    ...(vereda ? { vereda } : {}),
+  };
 
   const publicarDirecto = body.publicarDirecto === true;
 
@@ -136,6 +177,7 @@ export async function POST(request: Request) {
         aportadoPor: autor,
       })
       .returning();
+    await syncFeatureTaxonomies(created.id, layer.slug, properties, "comunidad");
     await db.insert(activities).values({
       accion: "objeto_publicado",
       entidad: "features",
@@ -143,7 +185,7 @@ export async function POST(request: Request) {
       detalle: `'${nombre}' publicado directamente en la capa ${layer.nombre}`,
       actor: autor,
     });
-    return ok({ modo: "publicado", feature: rowToGeoJSON(created, layer) }, 201);
+    return ok({ modo: "publicado", feature: rowToGeoJSON(created, layer, taxonomyValues) }, 201);
   }
 
   const [contribution] = await db

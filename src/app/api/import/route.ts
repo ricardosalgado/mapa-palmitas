@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { syncFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, features, importBatches, layers } from "@/db/schema";
 import { GROUPS } from "@/lib/catalog";
+import { deriveTaxonomyValues } from "@/lib/taxonomy";
 import {
   anchorOf,
   fail,
@@ -118,6 +120,8 @@ export async function POST(request: Request) {
     const nombre = pickName(properties, index);
     const sourceKey = sourceKeyFor(properties, geometry, nombre);
     const anchor = anchorOf(geometry);
+    const taxonomyValues = deriveTaxonomyValues(target.slug, properties);
+    const normalizedProperties = { ...properties, ...taxonomyValues, importado_de: fuente };
     const values = {
       layerId: target.id,
       sourceKey,
@@ -126,7 +130,7 @@ export async function POST(request: Request) {
       categoria: strOrNull(properties.categoria ?? properties.category),
       vereda: strOrNull(properties.vereda),
       geometry: geometry as Record<string, unknown>,
-      properties: { ...properties, importado_de: fuente },
+      properties: normalizedProperties,
       estado,
       precision: String(properties.precision ?? "importada"),
       lon: anchor?.lon ?? null,
@@ -159,6 +163,7 @@ export async function POST(request: Request) {
       })
       .returning({ id: features.id, createdAt: features.createdAt, updatedAt: features.updatedAt });
     const row = result[0];
+    if (row) await syncFeatureTaxonomies(row.id, target.slug, normalizedProperties, "importado");
     if (row && row.createdAt.getTime() === row.updatedAt.getTime()) creados += 1;
     else actualizados += 1;
   }

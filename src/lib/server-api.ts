@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { FeatureRow, LayerRow } from "@/db/schema";
+import type { TaxonomyValues } from "@/lib/taxonomy";
 
 /** Convierte un valor arbitrario de propiedades GeoJSON a texto o null. */
 export function strOrNull(value: unknown): string | null {
@@ -90,12 +91,14 @@ export type GeoJSONFeature = {
 export function rowToGeoJSON(
   row: FeatureRow,
   layer?: LayerRow | null,
+  taxonomies?: TaxonomyValues,
 ): GeoJSONFeature {
   return {
     type: "Feature",
     id: row.id,
     properties: {
       ...(row.properties as Record<string, unknown>),
+      ...(taxonomies ?? {}),
       feature_id: row.id,
       layer_slug: layer?.slug ?? null,
       layer_nombre: layer?.nombre ?? null,

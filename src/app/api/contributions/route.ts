@@ -64,6 +64,11 @@ export async function POST(request: Request) {
   if (geometry && !insideCorregimientoWindow(geometry)) {
     return fail("La geometría queda fuera del corregimiento", 422);
   }
+  const rawProperties = (body.properties ?? {}) as Record<string, unknown>;
+  const properties = {
+    ...rawProperties,
+    ...(body.vereda !== undefined ? { vereda: body.vereda ? String(body.vereda) : null } : {}),
+  };
 
   const [aporte] = await db
     .insert(contributions)
@@ -74,7 +79,7 @@ export async function POST(request: Request) {
       descripcion: body.descripcion ? String(body.descripcion) : null,
       categoria: body.categoria ? String(body.categoria) : null,
       geometry: (geometry ?? null) as Record<string, unknown> | null,
-      properties: (body.properties ?? {}) as Record<string, unknown>,
+      properties,
       estado: "pendiente",
       autor: String(body.autor ?? "Anónimo"),
       contacto: body.contacto ? String(body.contacto) : null,

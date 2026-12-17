@@ -3,6 +3,8 @@
 /.next/
 /out/
 /build
+/next-env.d.ts
+*.tsbuildinfo
 
 # Variables de entorno y secretos
 .env

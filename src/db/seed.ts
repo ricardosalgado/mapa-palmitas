@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { ensureSchema } from "@/db/migrate";
+import { backfillFeatureTaxonomies, ensureTaxonomyCatalog } from "@/db/taxonomies";
 import {
   activities,
   contributions,
@@ -205,8 +206,12 @@ const PILOT_CONTRIBUTIONS: PendingContribution[] = [
 
 async function runSeed(): Promise<void> {
   await ensureSchema();
+  await ensureTaxonomyCatalog();
   const existing = await db.select({ n: sql<number>`count(*)::int` }).from(layers);
-  if ((existing[0]?.n ?? 0) > 0) return;
+  if ((existing[0]?.n ?? 0) > 0) {
+    await backfillFeatureTaxonomies();
+    return;
+  }
 
   const createdLayers = await db
     .insert(layers)
@@ -315,4 +320,6 @@ async function runSeed(): Promise<void> {
       actor: "agente-de-datos",
     },
   ]);
+
+  await backfillFeatureTaxonomies();
 }

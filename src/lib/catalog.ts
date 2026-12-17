@@ -912,22 +912,27 @@ export const RESEARCH = {
     {
       capa: "3. Almacenamiento",
       detalle:
-        "PostgreSQL con tablas layers, features (geometría GeoJSON en jsonb), contributions, sources, import_batches y activities. Migración prevista a PostGIS (geometry + GiST) cuando entren los polígonos veredales.",
+        "PostgreSQL con layers, features (geometría GeoJSON en jsonb), contributions, sources, import_batches y activities. Se conservan features.id y layer_id para compatibilidad; migración futura a PostGIS cuando se validen los polígonos veredales.",
     },
     {
-      capa: "4. API",
+      capa: "4. Taxonomías y ejes transversales",
       detalle:
-        "GET /api/layers, GET /api/features?layers=…, POST /api/features, POST /api/contributions, PATCH /api/contributions/:id, POST /api/import, POST /api/layers, GET /api/stats, GET /api/sources.",
+        "taxonomy_terms + feature_taxonomies normalizan vocaciones, productos, modalidades y funciones de red en relaciones muchos-a-muchos. /api/features serializa los códigos como arrays GeoJSON y combina filtros OR dentro de cada grupo y AND entre grupos. Las capas existentes siguen funcionando como colecciones de presentación.",
     },
     {
-      capa: "5. Visor",
+      capa: "5. API",
       detalle:
-        "MapLibre GL JS con 5 mapas base (claro, topográfico, satélite, oscuro, OSM), sombreado de relieve y terreno 3D con DEM abierto, activación de capas por grupo, ficha de detalle, búsqueda y aportes con clic en el mapa.",
+        "GET /api/layers, GET /api/features?vereda=&vocaciones=&productos=&modalidades=&funciones_red=…, POST /api/features, POST /api/contributions, PATCH /api/contributions/:id, POST /api/import, POST /api/layers, GET /api/stats y GET /api/sources.",
     },
     {
-      capa: "6. Gobernanza",
+      capa: "6. Visor",
       detalle:
-        "Aporte ciudadano -> cola de moderación -> publicación con atribución y estado de verificación ('verificado_osm', 'publicado', 'por_verificar'). Bitácora de importaciones y actividad.",
+        "MapLibre GL JS con 5 mapas base, sombreado de relieve y terreno 3D, activación de capas, filtro territorial, filtros transversales por vocación/producto/modalidad/función de red, ficha con ejes y fuentes, búsqueda y aportes con clic en el mapa.",
+    },
+    {
+      capa: "7. Gobernanza y planeación",
+      detalle:
+        "Aporte ciudadano -> cola de moderación -> publicación trazable. El panel Planeación presenta un catálogo documental con estado/vigencia y advertencias; todavía no dibuja determinantes ni genera relaciones espaciales automáticas con features.",
     },
   ],
   roadmapAgentes: [
@@ -957,8 +962,8 @@ export const RESEARCH = {
       titulo: "Modelo de datos y API (agente backend)",
       objetivo: "Persistencia permanente, idempotente y auditable.",
       tareas: [
-        "Esquema Drizzle: layers, features, contributions, sources, import_batches, activities.",
-        "Endpoints de consulta, aporte, moderación, importación y creación de capas.",
+        "Esquema Drizzle: layers, features, taxonomy_terms, feature_taxonomies, contributions, sources, import_batches y activities.",
+        "Endpoints de consulta con filtros transversales, aporte, moderación, importación y creación de capas.",
       ],
       estado: "completada",
     },
@@ -1041,6 +1046,160 @@ export const RESEARCH = {
     },
   ],
 };
+
+/** Registro documental preliminar para el eje de planeación y gobernanza. */
+export type PlanningInstrumentStatus =
+  | "adoptado_publicado"
+  | "historico_sustituido"
+  | "periodo_en_ejecucion"
+  | "en_formulacion"
+  | "verificar_vigencia"
+  | "revision_ajuste";
+
+export const PLANNING_INSTRUMENTS: {
+  id: string;
+  titulo: string;
+  tipo: string;
+  autoridad: string;
+  periodo: string;
+  estado: PlanningInstrumentStatus;
+  estadoLabel: string;
+  alcance: string;
+  fechaFuente: string;
+  url: string;
+  nota: string;
+}[] = [
+  {
+    id: "pot-acuerdo-80-2026",
+    titulo: "POT Medellín — Acuerdo 80 de 2026",
+    tipo: "POT / acuerdo distrital",
+    autoridad: "Concejo y Alcaldía de Medellín",
+    periodo: "Revisión de mediano plazo",
+    estado: "adoptado_publicado",
+    estadoLabel: "Adoptado y publicado",
+    alcance: "Distrito de Medellín; aplicar por predio y según cartografía oficial protocolizada.",
+    fechaFuente: "Gaceta 6002 · 05-12-2026",
+    url: "https://www.medellin.gov.co/statements/innovaciondigital/gacetas/consulta-publica/6002",
+    nota: "El acuerdo fue sancionado el 03-12-2026. Antes de dibujar determinantes o restricciones en el mapa, contrastar el articulado y los anexos cartográficos definitivos; los tomos técnicos de trámite no los sustituyen.",
+  },
+  {
+    id: "pot-acuerdo-48-2014-historico",
+    titulo: "POT Medellín — Acuerdo 48 de 2014 (antecedente)",
+    tipo: "POT / acuerdo distrital histórico",
+    autoridad: "Concejo y Alcaldía de Medellín",
+    periodo: "2014–2026 · sustituido como referencia por el Acuerdo 80 de 2026",
+    estado: "historico_sustituido",
+    estadoLabel: "Histórico · sustituido",
+    alcance: "Antecedente normativo y cartográfico; útil para trazabilidad, no para presentar determinantes actuales.",
+    fechaFuente: "Gaceta 4267 · 17-12-2014",
+    url: "https://www.medellin.gov.co/normograma/docs/astrea/docs/a_conmed_0048_2014.htm",
+    nota: "Conservar para comparar versiones y documentar linaje. No presentar sus mapas como cartografía vigente después de la adopción del Acuerdo 80 de 2026.",
+  },
+  {
+    id: "pdd-medellin-2024-2027",
+    titulo: "Plan de Desarrollo Distrital Medellín Te Quiere",
+    tipo: "PDD",
+    autoridad: "Distrito de Medellín",
+    periodo: "2024–2027",
+    estado: "adoptado_publicado",
+    estadoLabel: "Adoptado · Acuerdo 003 de 2024",
+    alcance: "Distrito; relacionar con programas rurales solo cuando la fuente oficial los identifique.",
+    fechaFuente: "Adoptado en 2024",
+    url: "https://www.medellin.gov.co/es/plan-de-desarrollo/",
+    nota: "Instrumento marco distrital. No asignar una iniciativa a un punto del corregimiento si el documento solo define un alcance distrital o veredal.",
+  },
+  {
+    id: "pdl-palmitas-ejecucion-2024-2027",
+    titulo: "Programa de Ejecución / prioridades del PDL de Palmitas",
+    tipo: "PDL / Programa de Ejecución",
+    autoridad: "Planeación Local y Presupuesto Participativo",
+    periodo: "2024–2027",
+    estado: "periodo_en_ejecucion",
+    estadoLabel: "Periodo 2024–2027 · verificar avance por iniciativa",
+    alcance: "San Sebastián de Palmitas; documento de prioridades territoriales y movilidad, cultura y desarrollo local.",
+    fechaFuente: "Documento del ciclo 2024–2027",
+    url: "https://www.medellin.gov.co/ndesarrollo/wp-content/uploads/2023/03/Tarjetones-Corregimiento-50-San-Sebastian-de-Palmitas.pdf",
+    nota: "El documento reúne ideas y prioridades. No equivale por sí solo a una obra financiada o ejecutada: conservar por separado priorización, formulación, financiación y estado de ejecución.",
+  },
+  {
+    id: "pdl-palmitas-2028-2039",
+    titulo: "PDL 2028–2039 — formulación participativa",
+    tipo: "PDL",
+    autoridad: "Distrito y comunidades de Medellín",
+    periodo: "2028–2039",
+    estado: "en_formulacion",
+    estadoLabel: "En formulación",
+    alcance: "Participación territorial en comunas y corregimientos, incluido Palmitas.",
+    fechaFuente: "Proceso informado en 2026",
+    url: "https://www.medellin.gov.co/es/sala-de-prensa/noticias/pdl-vuelve-al-territorio-para-construir-soluciones-con-la-gente-y-para-la-gente-de-medellin/",
+    nota: "No presentar los resultados de participación como un plan adoptado. La geoencuesta o una propuesta comunitaria se registra como insumo, no como norma vigente.",
+  },
+  {
+    id: "distrito-rural-campesino",
+    titulo: "Distrito Rural Campesino (DRC) de Medellín",
+    tipo: "Instrumento de planificación rural",
+    autoridad: "Distrito de Medellín",
+    periodo: "Resolución citada: 202250119479 de 2022",
+    estado: "verificar_vigencia",
+    estadoLabel: "Vigencia y anexos por verificar",
+    alcance: "Unidades de gestión y gobernanza rural; confirmar delimitación aplicable a Palmitas.",
+    fechaFuente: "Portal distrital consultado en 2026",
+    url: "https://www.medellin.gov.co/es/corregimientos/comer-conexion-medellin-rural/gestiona-tu-ruralidad/distrito-rural-campesino/",
+    nota: "El portal describe el DRC y espacios de gobernanza, pero el acto consolidado y sus anexos espaciales requieren contraste antes de georreferenciar unidades o atribuir restricciones.",
+  },
+  {
+    id: "pomca-directos-cauca-aurra-aprobado",
+    titulo: "POMCA Directos Río Cauca–Río Aurra (2620-02) — versión aprobada",
+    tipo: "POMCA / determinante ambiental",
+    autoridad: "Corantioquia",
+    periodo: "Versión aprobada; acto y vigencia consolidada por verificar",
+    estado: "verificar_vigencia",
+    estadoLabel: "Versión aprobada · acto/cartografía por verificar",
+    alcance: "Cuenca Directos Río Cauca–Río Aurra; verificar intersección exacta con Palmitas.",
+    fechaFuente: "Portal de recurso hídrico consultado en 2026",
+    url: "https://www.corantioquia.gov.co/gestion-integral-recurso-hidrico/",
+    nota: "Separar la versión aprobada del proceso de ajuste. No publicar zonificación como restricción vigente hasta comprobar acto, cartografía oficial, escala y vigencia.",
+  },
+  {
+    id: "pomca-directos-cauca-aurra-ajuste",
+    titulo: "POMCA Directos Río Cauca–Río Aurra — proceso de revisión y ajuste",
+    tipo: "Proceso de actualización de POMCA",
+    autoridad: "Corantioquia",
+    periodo: "Proceso declarado; estado actual por verificar",
+    estado: "revision_ajuste",
+    estadoLabel: "Revisión/ajuste · no equivale a versión adoptada",
+    alcance: "Cuenca 2620-02; consultar las fases, documentos y cartografía del proceso en el CIA.",
+    fechaFuente: "Acto de declaratoria y portal consultados en 2026",
+    url: "https://www.corantioquia.gov.co/wp-content/uploads/2022/01/CADCENT_20141205_05062471.pdf",
+    nota: "El ajuste en trámite no sustituye por sí mismo el instrumento aprobado. Confirmar el estado del proceso y el acto de adopción antes de cambiar el estatus normativo representado.",
+  },
+  {
+    id: "politica-turismo-medellin-adoptada",
+    titulo: "Política Pública de Turismo de Medellín — Acuerdos 020/2015 y 054/2017",
+    tipo: "Política pública adoptada",
+    autoridad: "Distrito de Medellín",
+    periodo: "Adoptada en 2015; modificada en 2017 y reglamentada/ajustada en 2019–2020",
+    estado: "adoptado_publicado",
+    estadoLabel: "Adoptada · vigencia frente a nueva política por verificar",
+    alcance: "Distrito; marco de política turística hasta que una nueva adopción la sustituya formalmente.",
+    fechaFuente: "Portal oficial consultado en 2026",
+    url: "https://www.medellin.gov.co/es/secretaria-de-turismo-y-entretenimiento/",
+    nota: "El portal distrital identifica los acuerdos y decretos que adoptan, modifican y reglamentan la política. Mantenerla separada de la formulación 2026; verificar el acto consolidado antes de afirmar su vigencia jurídica exacta.",
+  },
+  {
+    id: "politica-turismo-medellin-formulacion-2026",
+    titulo: "Nueva Política Pública de Turismo de Medellín — formulación",
+    tipo: "Proceso de formulación de política pública",
+    autoridad: "Secretaría de Turismo y Entretenimiento",
+    periodo: "Proceso participativo informado en 2026",
+    estado: "en_formulacion",
+    estadoLabel: "En formulación · no adoptada",
+    alcance: "Distrito; registra el proceso, no una norma o determinante aplicable.",
+    fechaFuente: "Proceso informado en 2026",
+    url: "https://www.medellin.gov.co/es/sala-de-prensa/noticias/la-ruta-de-la-innovacion-publica-asi-se-construye-la-politica-publica-de-turismo-de-medellin/",
+    nota: "No presentar propuestas, diagnósticos ni resultados participativos como política adoptada. Este registro no sustituye la política vigente hasta que se expida y publique un nuevo acto.",
+  },
+];
 
 export const ESTADO_LABELS: Record<string, string> = {
   verificado_osm: "Verificado en OSM",

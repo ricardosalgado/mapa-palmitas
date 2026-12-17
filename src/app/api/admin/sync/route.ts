@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { ensureSeeded } from "@/db/seed";
+import { backfillFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, features, importBatches, layers } from "@/db/schema";
 import { LAYERS } from "@/lib/catalog";
 import { geometryAnchor, readLayerFile } from "@/lib/geo";
@@ -77,6 +78,8 @@ export async function POST(request: Request) {
       });
     }
   }
+
+  await backfillFeatureTaxonomies();
 
   const totalCreados = detalle.reduce((a, d) => a + d.creados, 0);
   const totalActualizados = detalle.reduce((a, d) => a + d.actualizados, 0);
