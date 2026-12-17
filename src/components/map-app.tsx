@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import SheetControls from "@/components/sheet-controls";
+import { SHEET_HEIGHTS, type SheetSize } from "@/lib/mobile-sheet";
+import type { CSSProperties } from "react";
 import { EDITING_ENABLED } from "@/lib/access-policy";
 import { BASEMAPS, DEFAULT_BASEMAP_ID, ESTADO_LABELS, GROUPS, MAP_BOUNDS, ROAD_CLASSES, VEREDAS_OFICIALES } from "@/lib/catalog";
 import { TAXONOMY_GROUPS, type TaxonomyProperty, type TaxonomyValues } from "@/lib/taxonomy";
@@ -42,7 +45,16 @@ export default function MapApp() {
   const [basemapId, setBasemapId] = useState<string>(DEFAULT_BASEMAP_ID);
   const [hillshade, setHillshade] = useState(false);
   const [terrain3d, setTerrain3d] = useState(false);
-  const [panel, setPanel] = useState<PanelId>(null);
+  const [panel, setPanelState] = useState<PanelId>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sheetSize, setSheetSize] = useState<SheetSize>("partial");
+  const setPanel = (value: PanelId) => {
+    setPanelState(value);
+    if (value) {
+      setFiltersOpen(false);
+      setSheetSize("partial");
+    }
+  };
   const [selected, setSelected] = useState<GeoFeature | null>(null);
   const [focus, setFocus] = useState<FocusTarget>(null);
   const [fitLayer, setFitLayer] = useState<{ slug: string; nonce: number } | null>(null);
@@ -193,9 +205,9 @@ export default function MapApp() {
   );
 
   return (
-    <div className="flex h-screen min-h-0 flex-col bg-night-950 font-sans text-mist-200">
+    <div className="mv-app flex min-h-0 flex-col bg-night-950 font-sans text-mist-200">
       {/* ---------------------------------------------------------- encabezado */}
-      <header className="z-30 flex shrink-0 flex-wrap items-center gap-3 border-b border-night-700 bg-night-900/95 px-4 py-2.5 backdrop-blur">
+      <header className="mv-app-header z-30 flex shrink-0 flex-wrap items-center gap-3 border-b border-night-700 bg-night-900/95 px-4 py-2.5 backdrop-blur">
         <div className="flex items-center gap-3">
           <div className="mv-brand grid h-10 w-10 place-items-center rounded-md border border-amber-signal/40 bg-gradient-to-br from-night-800 to-night-950">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="#f0a202" strokeWidth="1.6">
@@ -213,13 +225,14 @@ export default function MapApp() {
           </div>
         </div>
 
-        <div className="relative min-w-[200px] flex-1">
+        <div className="mv-search relative min-w-[200px] flex-1">
           <input
             value={busqueda}
             onChange={(e) => {
               setBusqueda(e.target.value);
               setResultados([]);
             }}
+            aria-label="Buscar en el mapa"
             placeholder="Buscar quebrada, vereda, camino, posada, escuela…"
             className="w-full rounded-md border border-night-600 bg-night-950/80 px-3 py-2 text-[13px] text-mist-100 placeholder:text-mist-500 outline-none focus:border-teal-signal/70"
           />
@@ -246,7 +259,12 @@ export default function MapApp() {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="mv-header-tools flex items-center gap-1.5">
+          <button className="mv-mobile-layers" aria-controls="map-filters" aria-expanded={filtersOpen} onClick={() => {
+            setFiltersOpen(!filtersOpen);
+            setPanelState(null);
+            setSheetSize("partial");
+          }}>Capas y filtros</button>
           <select
             value={basemapId}
             onChange={(e) => setBasemapId(e.target.value)}
@@ -286,7 +304,7 @@ export default function MapApp() {
             Moderación
           </HeaderButton>
           </>}
-          <span className="text-xs text-mist-400">Consulta pública · edición cerrada</span>
+          <span className="mv-readonly text-xs text-mist-400">Consulta pública · edición cerrada</span>
           <HeaderButton active={panel === "datos"} onClick={() => setPanel("datos")}>
             Datos
           </HeaderButton>
@@ -297,8 +315,13 @@ export default function MapApp() {
       </header>
 
       {/* ------------------------------------------------------------- cuerpo */}
-      <div className="flex min-h-0 flex-1">
-        <aside className="z-20 flex w-[322px] shrink-0 flex-col overflow-y-auto border-r border-night-700 bg-night-900/70">
+      <div className="mv-map-body flex min-h-0 flex-1" data-sheet={filtersOpen || panel ? sheetSize : "closed"}
+        style={{ "--sheet-height": filtersOpen || panel ? SHEET_HEIGHTS[sheetSize] : "0px" } as CSSProperties}>
+        <aside id="map-filters" aria-label="Capas y filtros" data-open={filtersOpen}
+          className="mv-filters mv-sheet z-20 flex w-[322px] shrink-0 flex-col overflow-hidden border-r border-night-700 bg-night-900/95">
+          {filtersOpen && <SheetControls title="Capas y filtros" size={sheetSize} setSize={setSheetSize}
+            onClose={() => setFiltersOpen(false)} contentId="map-filters-content" />}
+          <div id="map-filters-content" className="mv-sheet-content min-h-0 flex-1 overflow-y-auto">
           <div className="border-b border-night-800 px-4 py-3">
             <p className="font-display text-[11px] uppercase tracking-[0.2em] text-mist-500">Filtro territorial</p>
             <select
@@ -449,7 +472,7 @@ export default function MapApp() {
                               if (!visible.includes(capa.slug)) toggleCapa(capa.slug);
                               setFitLayer({ slug: capa.slug, nonce: nextNonce() });
                             }}
-                            className="rounded border border-night-700 px-1.5 py-0.5 text-[10px] text-mist-400 opacity-0 transition group-hover:opacity-100 hover:border-teal-signal hover:text-teal-signal"
+                            className="rounded border border-night-700 px-1.5 py-0.5 text-[10px] text-mist-400 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 hover:border-teal-signal hover:text-teal-signal"
                             title="Encuadrar capa"
                           >
                             zoom
@@ -483,9 +506,10 @@ export default function MapApp() {
               ))}
             </ul>
           </div>
+          </div>
         </aside>
 
-        <main className="relative min-w-0 flex-1">
+        <main aria-label="Mapa interactivo" className="mv-map-main relative min-w-0 flex-1">
           <MapView
             basemapId={basemapId}
             data={data}
@@ -514,7 +538,7 @@ export default function MapApp() {
               </button>
             </div>
           )}
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded-md border border-night-700 bg-night-950/85 px-3 py-2 text-[11px] text-mist-400 backdrop-blur">
+          <div className="mv-map-stats pointer-events-none absolute bottom-3 left-3 rounded-md border border-night-700 bg-night-950/85 px-3 py-2 text-[11px] text-mist-400 backdrop-blur">
             <span className="font-display font-semibold text-mist-100">{totalObjetos}</span> objetos ·{" "}
             <span className="font-display font-semibold text-mist-100">{capas.length}</span> capas ·{" "}
             <span className="font-display font-semibold text-mist-100">{visible.length}</span> activas
@@ -528,8 +552,10 @@ export default function MapApp() {
         </main>
 
         {panel && (
-          <aside className="z-20 flex w-[400px] shrink-0 flex-col overflow-hidden border-l border-night-700 bg-night-900">
-            <div className="flex shrink-0 items-center justify-between border-b border-night-800 px-4 py-3">
+          <aside aria-label={PANEL_TITLES[panel]} className="mv-details mv-sheet z-20 flex w-[400px] shrink-0 flex-col overflow-hidden border-l border-night-700 bg-night-900">
+            <SheetControls key={panel} title={PANEL_TITLES[panel]} size={sheetSize} setSize={setSheetSize}
+              onClose={() => { setPanel(null); setPickMode(false); }} contentId="map-panel-content" />
+            <div className="mv-desktop-panel-heading flex shrink-0 items-center justify-between border-b border-night-800 px-4 py-3">
               <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.16em] text-mist-100">
                 {PANEL_TITLES[panel]}
               </h2>
@@ -543,7 +569,7 @@ export default function MapApp() {
                 cerrar ✕
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+            <div id="map-panel-content" className="mv-sheet-content min-h-0 flex-1 overflow-y-auto px-4 py-4">
               {panel === "detalle" && (
                 <DetallePanel
                   readOnly={!EDITING_ENABLED}

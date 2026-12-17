@@ -1,5 +1,12 @@
 # Agent Handoff — Mapa Palmitas
 
+## Launch preparation and responsive sheets — 2026-12-17
+
+Owner reports main protection configured and asks to prepare public launch plus mobile panels. Implemented mobile single active bottom sheet (<1024px), snap handle, button alternatives, Escape/focus restoration, full-width map with reserved sheet space and ResizeObserver. Desktop retained. Browser regression with synthetic APIs and ALL external tiles/DEM/fonts blocked covers 360/390/412/768 portrait, 844 landscape and 1440 desktop; no real-device/DB E2E claimed. See scripts/test-responsive-ui.mjs and docs/public-launch-checklist.md.
+
+Read-only connector inspection: only staging exists; Vercel has Preview-only DB URL/CA, protected SSO and assigned mapa-palmitas.vercel.app. No production secrets, resource creation, ACL/data edits or public opening performed. Need owner decision on separate production plan/cost, private backup/restore and curated data copy authorization. Do not convert staging or expose its Preview publicly. PR #1 was merged previously; this follow-up needs a new PR on the same session branch.
+
+
 ## Owner editorial approval and main integration authorization — 2026-12-17
 
 Owner approves current editorial text and explicitly authorizes integrating the advanced pilot into main. Approval is editorial, not legal/field certification or an exhaustive privacy audit. Earlier pending-owner-text-approval notes are superseded. Production launch, production DB/backup decisions and full browser/mobile QA remain separate gates. README/CHANGELOG/CONTRIBUTING now provide the visitor-facing navigation; historical handoff entries below are retained as history, not current deployment claims. PR #1 will preserve commits via merge; no direct main development or branch switch. Git autodeploy remains disabled.

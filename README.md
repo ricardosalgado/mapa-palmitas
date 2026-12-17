@@ -12,6 +12,7 @@ Visor cartográfico del Corregimiento 50 — San Sebastián de Palmitas, Distrit
 | Próximas mejoras y criterios de aceptación | [Backlog](docs/product-backlog.md) |
 | Colaborar o reportar un problema | [Guía de contribución](CONTRIBUTING.md) |
 | Arquitectura, fuentes y límites | [Modelo relacional](docs/arquitectura-relacional-ejes.md) · [Fuentes e investigación](docs/source-catalog-and-research.md) |
+| Preparar la publicación pública | [Checklist y decisiones de producción](docs/public-launch-checklist.md) |
 | Despliegue, acceso y operación | [Guía técnica de despliegue](docs/public-viewer-deployment.md) |
 | Continuar una sesión técnica | [Contexto para agentes](docs/agent-context.md) · [AGENTS.md](AGENTS.md) |
 
@@ -24,7 +25,9 @@ Visor cartográfico del Corregimiento 50 — San Sebastián de Palmitas, Distrit
 - Consulta de datos sin edición: el servidor bloquea todas las mutaciones, incluso las administrativas. No existe un interruptor para habilitar edición.
 - Metadatos públicos limitados a atributos cartográficos; no se envían contactos, identidades de aportantes ni atributos OSM anidados arbitrarios.
 
-**Limitaciones conocidas:** en Android los paneles ocupan demasiado espacio; la interfaz móvil con paneles plegables/arrastrables es trabajo pendiente. Los permisos temporales de taller, la edición autenticada y la deduplicación entre capas tampoco están implementados. El funcionamiento general en escritorio está confirmado, pero no equivale a completar toda la [matriz de QA de selección](docs/map-click-qa.md).
+**Interfaz móvil:** paneles inferiores plegables con tirador y botones para ampliar/cerrar; el mapa conserva el ancho y su atribución. Pruebas automatizadas de distribución pasan con datos sintéticos; falta aceptación en Android real y teclado virtual.
+
+**Limitaciones conocidas:** Los permisos temporales de taller, la edición autenticada y la deduplicación entre capas tampoco están implementados. El funcionamiento general en escritorio está confirmado, pero no equivale a completar toda la [matriz de QA de selección](docs/map-click-qa.md).
 
 > El mapa no sustituye cartografía oficial ni certifica límites, derechos de paso, acceso, seguridad o vigencia normativa. El límite actual usa geometría comunitaria OSM y las referencias de veredas no equivalen a polígonos oficiales. Las rutas y registros por verificar mantienen su incertidumbre.
 
