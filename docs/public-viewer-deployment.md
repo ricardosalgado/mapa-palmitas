@@ -1,5 +1,19 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Latest provisioning status — 2026-12-17
+
+The owner confirmed GitHub connection; Vercel `get_project` verifies the link to `ricardosalgado/mapa-palmitas`, production branch `main`, and no deployments. The current application code remains on the Arena branch; do not deploy the old main code.
+
+After explicit owner authorization, the staging reader role was created WITHOUT a password and excess API-role grants were revoked. The exact applied transaction is recorded in `supabase/operations/20261217_public_viewer_permissions.sql` (not an automatic migration). No table structures, RLS, geometries, rows, seed or backfill changed.
+
+Catalog verification confirms `palmitas_viewer` has SELECT on the five map/catalog/taxonomy tables, column-only SELECT on contributions.layer_id/estado, no mutation privileges on the eight app tables, no SELECT on private contribution columns or maintenance tables, and no CREATE in public. It has no elevated role attributes, a 10-connection limit, default read-only transactions and a 10s statement timeout. There are no remaining anon/authenticated grants on those eight tables, no table-level PUBLIC grants, and no public-schema SECURITY DEFINER functions executable by the reader.
+
+An attempted transaction using `SET LOCAL ROLE palmitas_viewer` was rejected by PostgreSQL because the connector's DB identity may not assume that role. No membership or impersonation privileges were added to work around this. **These are catalog/ACL checks, not a successful reader login or application integration test.** The owner must set the reader password privately before the real connection test/deployment.
+
+Immediate owner task: set a unique strong password for **palmitas_viewer**, not reset the project's administrator password. Use the dashboard role-password control if available, or a trusted local psql session with `\password palmitas_viewer`. If the dashboard lacks a password control, ask which OS/client the owner has and guide that secure route. Do not request a credential in chat or save a SQL snippet containing one. Then place the reader's pooled TLS connection URI in Vercel as Sensitive DATABASE_URL for Preview only. No secrets or deployments have been created by the agent.
+
+The provisioning template and earlier verification below are historical context; the new role/revocations are now applied. Reader credential setup/login, live API/browser QA and any public production launch remain pending.
+
 ## Product decision
 
 One application and codebase: anonymous public reading, editing closed by default. Future updates require explicit administrator authorization (e.g. an in-person workshop or a single-use, temporary invitation). There is no second public/admin edition to keep synchronized. Preview/Production are deployment environments, not separate product versions.
@@ -54,7 +68,7 @@ ALTER ROLE palmitas_viewer SET statement_timeout = '10s';
 
 Set the role password privately using a trusted local PostgreSQL client (`\password palmitas_viewer` in psql), not a committed SQL literal or chat. A passwordless new role cannot authenticate via password until configured. Keep the generated password in a password manager and transfer the assembled/URL-encoded URI straight into Vercel Sensitive storage. If the owner cannot use that client, agree a secure dashboard workflow before proceeding; never request the password in chat.
 
-Before deployment, inspect inherited PUBLIC privileges and existing RLS policies; explicit grants do not remove inherited privileges and RLS may deny reads to a new role. Do not grant BYPASSRLS to solve that. Verify SELECT/count queries with the reader, ensure INSERT/UPDATE/DELETE/CREATE fail, and verify private contribution fields/maintenance tables cannot be selected. Role provisioning and these DB tests are still pending. Read-only default transaction mode alone is not a replacement for privilege restrictions.
+Before deployment, inspect inherited PUBLIC privileges and existing RLS policies; explicit grants do not remove inherited privileges and RLS may deny reads to a new role. Do not grant BYPASSRLS to solve that. Verify SELECT/count queries with the reader, ensure INSERT/UPDATE/DELETE/CREATE fail, and verify private contribution fields/maintenance tables cannot be selected. Role provisioning and catalog checks are now complete (see latest status above); authenticated reader query tests remain pending. Read-only default transaction mode alone is not a replacement for privilege restrictions.
 
 No Supabase publishable/anon/service-role API key is needed for this server-side PostgreSQL connection. Never add a service-role key to client code. No agent skills are required to deploy; none were installed.
 
@@ -68,4 +82,4 @@ No Supabase publishable/anon/service-role API key is needed for this server-side
 - `git diff --check`: passed.
 - Lockfile audit reports 4 moderate vulnerabilities; no forced upgrades performed. Review before broad production rollout.
 
-Remaining: GitHub installation, least-privilege credential provisioning, Preview secret setup, real hosted deployment and API integration, manual browser QA, dataset privacy review, production DB/backup decision and explicit public-launch approval.
+Remaining: reader password/login validation, Preview secret setup, real hosted deployment and API integration, manual browser QA, dataset privacy review, production DB/backup decision and explicit public-launch approval.

@@ -4,7 +4,7 @@
 
 Owner approved anonymous reading and administrator-authorized updates only, in one application. Public API mutation handlers now fail closed (403), the proxy allows only explicit GET/HEAD paths, contribution listing is private, editing controls are hidden, and public requests no longer run initialization/seed/backfill. No online admin unlock or invitation redemption exists yet. See `public-viewer-deployment.md` for verification and next steps.
 
-Vercel project `mapa-palmitas` was created without deployment/secrets. Linking GitHub was blocked by a missing Vercel GitHub installation; owner action is required. Staging DB/pooler health passed; no database mutations were performed. Git credentials/branch restrictions remain as below.
+Vercel project `mapa-palmitas` is now linked to the correct GitHub repository; no deployments/secrets exist yet. With explicit owner authorization, the staging role `palmitas_viewer` was created without a password and excess grants to anon/authenticated on the eight app tables were revoked. ACL verification passed; no data/table/RLS changes, seed or backfill occurred. Reader login/query tests remain pending private password setup: the connector cannot SET ROLE to this reader, and no impersonation grants were added. Applied SQL is in `supabase/operations/20261217_public_viewer_permissions.sql`. See the latest status in `public-viewer-deployment.md` for manual steps. Git credentials/branch restrictions remain as below.
 
 ## Current continuation — 2026-12-17 (supersedes historical branch/tool status below)
 
