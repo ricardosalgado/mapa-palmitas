@@ -1,148 +1,89 @@
 # Palmitas · Mapa vivo
 
-> **Piloto actualizado:** el propietario confirmó conexión y visualización en escritorio en la preview protegida. OSM estándar pasa a ser el mapa base inicial; las opciones CARTO quedan pausadas por su aviso de API key. La API minimiza atributos públicos sin borrar datos almacenados. La adaptación móvil mediante paneles plegables está pendiente: ver [backlog y criterios](docs/product-backlog.md). Esta nota sustituye los estados históricos de publicación inferiores.
+Visor cartográfico del Corregimiento 50 — San Sebastián de Palmitas, Distrito de Medellín. Reúne capas territoriales, caminos, servicios, patrimonio, naturaleza y fuentes documentales para explorar el territorio con su procedencia y nivel de certeza.
 
+**Estado: piloto de consulta, en desarrollo.** Conexión y visualización en escritorio confirmadas por el propietario. Preview protegida; todavía no hay lanzamiento público aprobado. Los textos actuales fueron aprobados editorialmente por el propietario el **17 de diciembre de 2026**. Esto no certifica la exactitud jurídica, privacidad exhaustiva ni verificación de campo de cada registro.
 
-> **Actualización 2026-12-17:** una sola aplicación, consulta pública sin login y edición cerrada en servidor. Las rutas ya no inicializan ni siembran la DB al recibir visitas; los controles de edición/importación/moderación están deshabilitados. Node 22.x y lockfile versionado (`npm ci`). Las referencias históricas a inicialización automática más abajo quedan sustituidas por este comportamiento. Ver [despliegue y conexión segura](docs/public-viewer-deployment.md). El proyecto Vercel está creado, pero falta vinculación GitHub, credencial y despliegue; aún no hay mapa público online.
+## Empieza aquí
 
+| Si buscas… | Consulta |
+|---|---|
+| Qué cambió y cómo llegamos aquí | [Historial de desarrollo](CHANGELOG.md) · [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) |
+| Próximas mejoras y criterios de aceptación | [Backlog](docs/product-backlog.md) |
+| Colaborar o reportar un problema | [Guía de contribución](CONTRIBUTING.md) |
+| Arquitectura, fuentes y límites | [Modelo relacional](docs/arquitectura-relacional-ejes.md) · [Fuentes e investigación](docs/source-catalog-and-research.md) |
+| Despliegue, acceso y operación | [Guía técnica de despliegue](docs/public-viewer-deployment.md) |
+| Continuar una sesión técnica | [Contexto para agentes](docs/agent-context.md) · [AGENTS.md](AGENTS.md) |
 
-Visor cartográfico interactivo del Corregimiento 50 — San Sebastián de Palmitas, Distrito de Medellín. Esta aplicación reúne capas geográficas, filtros transversales, fuentes documentales y un flujo básico de aportes y moderación. La cobertura oficial y comunitaria no es equivalente: cada geometría debe conservar su procedencia, licencia, fecha y nivel de certeza.
+## Qué funciona hoy
 
-> **Estado del alcance:** aplicación en desarrollo. El mapa no sustituye cartografía oficial ni certifica límites, derechos de paso, acceso, seguridad, vigencia normativa o prestación de servicios. La capa actual de límite usa geometría comunitaria OSM; los puntos de veredas son referencias aproximadas, no polígonos oficiales.
+- Una sola aplicación Next.js 16 / React 19 / MapLibre GL JS 6, con PostgreSQL y Drizzle.
+- Catálogo de 14 capas temáticas, búsqueda, fichas y filtros territoriales.
+- Taxonomías de vocaciones, productos, modalidades y funciones de red: OR dentro de cada grupo, AND entre grupos.
+- Mapas base OSM estándar, OpenTopoMap y Esri; relieve y vista 3D opcionales. CARTO queda pausado por su aviso de API key.
+- Consulta de datos sin edición: el servidor bloquea todas las mutaciones, incluso las administrativas. No existe un interruptor para habilitar edición.
+- Metadatos públicos limitados a atributos cartográficos; no se envían contactos, identidades de aportantes ni atributos OSM anidados arbitrarios.
 
-## Funcionalidad actual
+**Limitaciones conocidas:** en Android los paneles ocupan demasiado espacio; la interfaz móvil con paneles plegables/arrastrables es trabajo pendiente. Los permisos temporales de taller, la edición autenticada y la deduplicación entre capas tampoco están implementados. El funcionamiento general en escritorio está confirmado, pero no equivale a completar toda la [matriz de QA de selección](docs/map-click-qa.md).
 
-- Visor en Next.js 16 / React 19 con MapLibre GL JS 6, mapas base externos, relieve opcional y capas temáticas activables.
-- Catálogo de **14 definiciones de capa** en `src/lib/catalog.ts`, organizadas en territorio, movilidad, turismo, servicios, cultura y ambiente. Se pueden crear capas adicionales por API.
-- Geometrías GeoJSON servidas desde PostgreSQL; cada feature conserva su `layer_id` principal y sus atributos en `properties`.
-- Clasificaciones controladas y transversales para `vocaciones`, `productos`, `modalidades` y `funciones_red`. Se filtra con OR dentro de un grupo y AND entre grupos.
-- Registro de fuentes, búsqueda, fichas de features y endpoints de aportes, correcciones, moderación e importación GeoJSON.
-- Catálogo documental de planeación. **No** es una base relacional de iniciativas ni una capa jurídica de determinantes.
+> El mapa no sustituye cartografía oficial ni certifica límites, derechos de paso, acceso, seguridad o vigencia normativa. El límite actual usa geometría comunitaria OSM y las referencias de veredas no equivalen a polígonos oficiales. Las rutas y registros por verificar mantienen su incertidumbre.
 
-### Límites de arquitectura y de dato
+## Ejecutar localmente
 
-- El mapa almacena geometrías en JSONB, no en columnas PostGIS. El esquema conserva `features.id` y `features.layer_id` para compatibilidad.
-- `source_key` es único solo dentro de una capa. La deduplicación entre capas y la pertenencia de un mismo feature a varias colecciones **no están implementadas**.
-- `limite-corregimiento` se deriva de la relación comunitaria [OSM 3541284](https://www.openstreetmap.org/relation/3541284); no es el vector oficial del Distrito. La referencia al Decreto 346 de 2000 no cambia la procedencia comunitaria del GeoJSON almacenado.
-- `veredas-oficiales` presenta ocho puntos de referencia aproximados. No reemplazan polígonos oficiales; la asignación de `vereda` por proximidad tampoco equivale a un cruce point-in-polygon con cartografía autorizada.
-- El snapshot OSM en `data/osm/_stats.json` registra 4,108 elementos consultados y 687 features filtrados. Una inicialización nueva agrega ocho puntos de vereda y cuatro propuestas de mirador, para 699 features iniciales. Son conteos del snapshot en este repositorio, no estadísticas en tiempo real. Los miradores y aportes pendientes de ejemplo no deben presentarse como datos de campo verificados.
-- Los ceros de la extracción OSM (por ejemplo, comercio o paraderos) describen vacíos del mapeo consultado, no la inexistencia de comercios o servicios.
-- Una ruta dibujada no prueba derecho de vía, acceso público, dificultad ni seguridad. No publiques restricciones legales desde geometrías sin acto y anexo cartográfico verificables.
-- Las rutas/polígonos se conservan en correcciones, pero la edición interactiva de sus trazados no está implementada. Tampoco hay autenticación/roles de API suficientes para exponer sin revisión los endpoints de escritura a producción.
-
-Para el estado de las fuentes, alcances, formatos, licencias y vacíos conocidos, consulta [`docs/source-catalog-and-research.md`](docs/source-catalog-and-research.md). Las licencias citadas en el catálogo requieren validación por dataset/servicio antes de reutilizarlo.
-
-## Arquitectura y flujo de base de datos
-
-```text
-Fuentes → GeoJSON/importación → PostgreSQL → API Next.js → visor MapLibre
-OSM snapshot / datos revisados    layers/features    /api/layers      capas y filtros
-Aportes y correcciones            taxonomías         /api/features    ficha y selección
-Fuentes documentales              moderación          /api/contributions
-Importación GeoJSON                bitácora           /api/import, /api/stats, /api/sources
-```
-
-Tablas actuales: `layers`, `features`, `taxonomy_terms`, `feature_taxonomies`, `contributions`, `sources`, `import_batches` y `activities`. Las definiciones Drizzle están en `src/db/schema.ts`; el DDL runtime está en `src/db/migrate.ts`; taxonomías/backfill en `src/db/taxonomies.ts`; la inicialización de datos en `src/db/seed.ts`.
-
-### Qué ocurre al iniciar
-
-Las rutas API llaman `ensureSeeded()`:
-
-1. `ensureSchema()` ejecuta DDL idempotente (`CREATE TABLE/INDEX IF NOT EXISTS`).
-2. Se asegura el catálogo controlado de taxonomías.
-3. Si `layers` está vacía, se crean las capas, el snapshot GeoJSON, puntos curatoriales, fuentes, aportes de demostración y la bitácora; después se realiza el backfill de taxonomías.
-4. Si ya hay capas, se ejecuta el backfill aditivo de taxonomías y se retorna. No se vuelve a sembrar el catálogo completo ni se sincronizan automáticamente cambios nuevos en `SOURCES`.
-
-**Flujo de migración:** Drizzle Kit no es el mecanismo para cambiar el esquema de esta app; no existe un script de despliegue de esquema para ese flujo. `CREATE TABLE IF NOT EXISTS` tampoco modifica columnas ya existentes. Para cambios estructurales sobre bases existentes, crea una migración SQL nueva, versionada y revisada; mantén alineados `src/db/schema.ts`, el DDL runtime y las migraciones versionadas que correspondan. Prueba primero en una base desechable y documenta el impacto/rollback. `supabase/migrations/20261216173649_init_palmitas_v11_schema.sql` registra la migración inicial V1.1 aplicada al staging; no es un runner de migraciones del runtime.
-
-El Supabase existente es **desarrollo/staging**, no producción. Ya fue sembrado/backfilled y el propietario confirmó HTTP 200 en los endpoints principales. No vuelvas a ejecutar seed/backfill ni hagas cambios en ese staging solo para probar el render. Usa una base PostgreSQL local desechable para ensayos de esquema.
-
-## Ejecución local
-
-Requisitos: Node.js compatible con Next.js 16 (se recomienda Node 22+) y una base PostgreSQL de desarrollo que puedas descartar. No hay archivo lock versionado; instala las dependencias declaradas en `package.json`.
-
-1. Crea una base vacía de desarrollo y configura `.env.local` en la raíz. No uses la base de producción ni compartas credenciales en el chat.
-
-```dotenv
-# .env.local (archivo ignorado por Git)
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
-```
-
-2. Instala y ejecuta la aplicación:
+Requisitos: **Node.js 22.x**, npm y PostgreSQL de desarrollo previamente provisionado. Usa `npm ci`: el lockfile está versionado.
 
 ```bash
-npm install
+npm ci
+# Configura .env.local, ignorado por Git, sin compartir sus valores.
 npm run dev
 ```
 
-3. Abre <http://localhost:3000>. La primera ruta API que inicialice la app crea el esquema/tablas y, si la tabla `layers` está vacía, carga los datos iniciales. Con una base ya sembrada, el camino no hace una recarga completa de capas.
+Variables exclusivamente del servidor:
 
-### Validación de código y endpoints
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=verify-full
+# Si el proveedor requiere una CA propia:
+# DATABASE_CA_CERT=certificado PEM oficial del proveedor
+```
+
+Nunca uses `NEXT_PUBLIC_` para credenciales ni desactives la verificación TLS. El certificado admite PEM multilínea o saltos escapados. Abre <http://localhost:3000>.
+
+**Las visitas no crean tablas ni cargan datos.** El esquema y los datos deben provisionarse mediante mantenimiento revisado fuera de las rutas HTTP. Consulta `supabase/migrations/` y la guía técnica antes de preparar una base nueva. `CREATE TABLE IF NOT EXISTS` no modifica columnas existentes: los cambios estructurales requieren SQL versionada y pruebas en una base desechable. No repitas seed/backfill contra el staging existente para probar la interfaz.
+
+### Verificaciones
 
 ```bash
+npm run test:policy
 npm run typecheck
 npm run lint
 npm run build
-# Antes de entregar cambios:
 git diff --check
 ```
 
-El build puede requerir que `DATABASE_URL` esté definida para importar la configuración de DB, pero un build exitoso no comprueba conexión, permisos, datos, migraciones ni backfill. En validación local, comprueba endpoints con la URL propia:
+El build necesita configuración de DB; compilar con una URL ficticia solo valida compilación, **no conexión**. Las pruebas no necesitan secretos. Lint conserva una advertencia conocida de fuentes. La comprobación HTTP local adicional es `node scripts/test-public-api.mjs` con el servidor iniciado; prueba cierres de escritura, no sustituye QA visual.
 
-```bash
-for path in /api/health /api/layers /api/features /api/contributions /api/stats /api/sources; do
-  curl -sS -o /dev/null -w "%{http_code} %{url_effective}\n" "http://localhost:3000$path"
-done
-```
+## API y seguridad de acceso
 
-`/api/health` solo valida conexión SQL; las otras rutas consultan el flujo de la aplicación. No presentes respuestas 200 como prueba de QA visual.
-
-### Regresión visual V1.2 y selección
-
-**Actualización 2026-12-17:** el hit test ahora excluye límites y puntos veredales de referencia; el clic sin hit conserva la limpieza de selección sin enfoque. La descripción e hipótesis históricas de abajo motivaron el arreglo, pero la reproducción y aceptación visual siguen pendientes. Ver [`docs/map-click-qa.md`](docs/map-click-qa.md) para evidencia, pruebas y pasos de QA.
-
-Las correcciones locales de renderizado V1.2:
-
-- Omiten `line-dasharray` en el contorno del límite, en lugar de pasar `undefined`.
-- Configuran `setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString())` antes de construir el mapa, para que Next.js emita el worker de MapLibre.
-- Reinstalan fuentes/capas de forma idempotente y sincronizan visibilidad inicial y toggles.
-
-Para QA manual en el navegador, reinicia `npm run dev`, haz recarga forzada y verifica:
-
-1. Console sin `line-dasharray ... undefined` ni `Worker failed to load`.
-2. Network → `worker`: asset de MapLibre responde `200` con JavaScript.
-3. **Ninguna / todas** y alternancia individual de un punto, una línea y un polígono: geometría y estado de cada toggle deben coincidir, sin recargar el mapa.
-4. **Interacción reportada por el propietario y aún pendiente de corregir:** al hacer clic en un espacio aparentemente vacío dentro del límite del corregimiento, el mapa no debe enfocarse ni hacer zoom a un punto del borde de la vereda La Suiza. Debe deseleccionar/limpiar la selección activa si existe, sin alterar límites, puntos de veredas ni colores. Ver `docs/agent-context.md` y `docs/handoff-v1.2-github.md` antes de cambiar el handler.
-
-En la implementación actual, `MapView` consulta capas `:circle`, `:line` y `:fill`; un hit de polígono puede terminar en `openFeature()`, que enfoca coordenadas del feature. Es una hipótesis de código para investigar, no una causa reproducida todavía. El agente debe comprobar qué feature/layer devuelve `queryRenderedFeatures` en el clic observado, excluir capas de límites/referencia de la selección de entidades y asegurar que un clic vacío solo limpie selección, sin autoenfoque. Conservar sin cambios las geometrías y simbología durante este arreglo.
-
-## API principal
-
-| Ruta | Uso |
+| Lectura permitida | Finalidad |
 |---|---|
-| `GET /api/health` | Comprueba conectividad SQL. |
-| `GET /api/layers` / `POST /api/layers` | Consulta y crea definiciones de capa. |
-| `GET /api/features` | GeoJSON con filtros de capa, vereda, búsqueda y taxonomías. |
-| `POST /api/features` / `PATCH /api/features/:id` / `DELETE /api/features/:id` | Crear, corregir o retirar features según el flujo vigente. |
-| `GET /api/contributions` / `POST /api/contributions` | Consulta y registra propuestas. |
-| `PATCH /api/contributions/:id` | Modera un aporte; las correcciones apuntan al `feature_id` existente. |
-| `POST /api/import` | Importa GeoJSON; el `source_key` solo evita duplicados dentro de la capa correspondiente. |
-| `POST /api/admin/sync` | Re-sincroniza los archivos de `data/osm/*.geojson`; no hay ejecución programada. |
-| `GET /api/stats`, `/api/sources`, `/api/research` | Estadísticas, inventario de fuentes e investigación documental. |
+| `GET /api/health` | Conexión SQL; diagnóstico de fallo acotado, sin errores crudos |
+| `GET /api/layers`, `/api/features` | Capas y GeoJSON filtrado |
+| `GET /api/stats`, `/api/sources`, `/api/research` | Estadísticas públicas, fuentes y documentación |
 
-Los endpoints de escritura no deben exponerse como un sistema público de edición/moderación antes de definir autenticación, autorización, límites de solicitud, validación y protección contra abuso.
+POST/PATCH/DELETE, importación, sincronización, aportes y detalle crudo no son interfaces públicas de edición. Proxy y handlers cierran las mutaciones antes de consultar la DB. Los módulos históricos de mantenimiento no implican autorización para ejecutarlos.
 
-## Preview y despliegue
+## Cómo organizamos el desarrollo
 
-Una preview funcional requiere la rama publicada en GitHub, un proyecto Vercel enlazado al repositorio y una `DATABASE_URL` de desarrollo/staging configurada como secreto en el entorno Preview. No uses una URL ficticia para una preview. Al momento del handoff, no había proyecto/deployment Vercel registrado para este repositorio. Un despliegue de producción requeriría una base de producción aprobada, controles de acceso y autorización explícita.
+- **`main`:** base integrada y revisada; no significa automáticamente producción ni release estable.
+- **Ramas de trabajo + pull requests:** cada cambio explica alcance, pruebas y pendientes. El PR inicial conserva los commits de recuperación, correcciones y endurecimiento.
+- **Issues y backlog:** problemas reproducibles y mejoras con aceptación explícita; no prometer como implementado lo que solo está diseñado.
+- **Releases/tags:** reservarlos para hitos aceptados, con notas y limitaciones. Por ahora es un piloto, sin release estable declarado.
+- **GitHub es la fuente del código.** Drive conserva snapshots históricos y archivos de traspaso; no se edita como otra versión paralela.
 
-## Documentación y colaboración
+Los despliegues Git automáticos están desactivados en `vercel.json`. Preview usa staging y sigue protegida; publicar al público o desplegar Production exige una decisión separada sobre acceso, base de producción, respaldos y aprobación del propietario. No se publica aquí una URL de preview efímera como si fuera el sitio comunitario definitivo.
 
-- [`AGENTS.md`](AGENTS.md): instrucciones canónicas para agentes.
-- [`docs/agent-context.md`](docs/agent-context.md): estado de ramas, verificaciones, pendientes y contexto de traspaso.
-- [`docs/source-catalog-and-research.md`](docs/source-catalog-and-research.md): repositorios, alcances, formatos, licencias y vacíos conocidos; evita repetir el descubrimiento general.
-- [`docs/arquitectura-relacional-ejes.md`](docs/arquitectura-relacional-ejes.md): decisiones del modelo relacional/taxonomías y límites de la iteración.
-- [`docs/handoff-v1.2-github.md`](docs/handoff-v1.2-github.md): prompt autocontenido para migrar a un chat Code con GitHub.
-- [`docs/drive-index.md`](docs/drive-index.md): mapa de archivos y carpetas del Drive compartido.
+## Datos, atribución y licencias
 
-GitHub debe ser la fuente editable del código una vez publicado el trabajo. Drive es para snapshots y handoffs, no para editar en paralelo una segunda copia. Mantén `main` sin cambios directos y trabaja en una rama de versión revisada.
+Conserva procedencia, fechas, licencias e incertidumbre de cada fuente. No presupongas que todos los datos externos comparten una licencia ni que su publicación autoriza usos ilimitados. OSM y los proveedores de teselas requieren atribución y respetar sus políticas; los servidores públicos de OSM no ofrecen SLA ni descarga masiva/offline.
+
+El [catálogo de fuentes](docs/source-catalog-and-research.md) distingue evidencias y verificaciones pendientes. Este repositorio no declara por esta actualización una licencia general nueva para el código ni relicencia datos de terceros.

@@ -1,5 +1,10 @@
 # Agent Handoff — Mapa Palmitas
 
+## Owner editorial approval and main integration authorization — 2026-12-17
+
+Owner approves current editorial text and explicitly authorizes integrating the advanced pilot into main. Approval is editorial, not legal/field certification or an exhaustive privacy audit. Earlier pending-owner-text-approval notes are superseded. Production launch, production DB/backup decisions and full browser/mobile QA remain separate gates. README/CHANGELOG/CONTRIBUTING now provide the visitor-facing navigation; historical handoff entries below are retained as history, not current deployment claims. PR #1 will preserve commits via merge; no direct main development or branch switch. Git autodeploy remains disabled.
+
+
 ## Owner-confirmed working Preview and pilot follow-up — 2026-12-17
 
 Owner confirms e4759c6 Preview health OK and desktop visualization working after official CA configuration. No independent browser E2E claimed. The Android Chrome screenshot shows panels overwhelming the map: logged as a future map-first draggable/collapsible sheet iteration in `product-backlog.md`, NOT fixed in this pass.

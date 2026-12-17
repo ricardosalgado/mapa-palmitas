@@ -1,5 +1,10 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Owner editorial approval and main integration authorization — 2026-12-17
+
+Owner approves current editorial text and explicitly authorizes integrating the advanced pilot into main. Approval is editorial, not legal/field certification or an exhaustive privacy audit. Earlier pending-owner-text-approval notes are superseded. Production launch, production DB/backup decisions and full browser/mobile QA remain separate gates. README/CHANGELOG/CONTRIBUTING now provide the visitor-facing navigation; historical handoff entries below are retained as history, not current deployment claims. PR #1 will preserve commits via merge; no direct main development or branch switch. Git autodeploy remains disabled.
+
+
 ## Owner-confirmed recovery and pilot follow-up — 2026-12-17
 
 Official Supabase Root 2021 CA was supplied by the owner from the dashboard, parsed/verified and configured as Sensitive DATABASE_CA_CERT for Preview/current branch only. Fingerprint SHA256: 80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA; valid through 2031-04-26. No private key or database secret was read. Explicit deployment dpl_J5PmNG5nNyccwiQy6H9QE5JPYVzg from e4759c6 reached READY. Owner now confirms health OK and desktop map working; agent API/browser E2E remains blocked by preview protection, not performed.

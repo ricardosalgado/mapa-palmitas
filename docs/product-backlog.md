@@ -34,7 +34,7 @@ Public serialization now allowlists scalar cartographic attributes; it does not 
 ## Remaining release gates
 
 1. Owner visual QA of the new OSM default, basemap switching, thematic colors/selection/toggles, empty clicks, worker and current sheets on desktop; mobile acceptance is explicitly open.
-2. Editorial review of descriptions/URLs and the seven unverified records; do not present them as field verified.
+2. Owner approved current editorial texts on 2026-12-17. This closes the editorial approval gate, not legal/field verification or an exhaustive privacy audit; the seven unverified records must not be presented as field verified.
 3. Decide production DB ownership, backup/restore and separation from staging. No automatic conversion of current staging or reseeding.
 4. Confirm public URL, deployment protection/access and usage expectations. No production publication or merge without approval.
 5. Admin-authorized, expiring/single-use workshop invitations are future work, not implemented by an environment toggle or shared password.
