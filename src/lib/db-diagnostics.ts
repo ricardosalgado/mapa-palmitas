@@ -12,6 +12,7 @@ export function classifyDatabaseFailure(error: unknown): DatabaseFailure {
     const item = value as { code?: unknown; message?: unknown; cause?: unknown; errors?: unknown[] };
     const code = typeof item.code === "string" ? item.code : "";
     const message = typeof item.message === "string" ? item.message : "";
+    if (code === "DB_TLS_CONFIGURATION") return "configuration";
     if (["SELF_SIGNED_CERT_IN_CHAIN", "DEPTH_ZERO_SELF_SIGNED_CERT", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_HAS_EXPIRED", "ERR_TLS_CERT_ALTNAME_INVALID"].includes(code)) return "tls_certificate";
     if (/tenant or user not found/i.test(message)) return "pooler_identity";
     if (["28P01", "28000"].includes(code)) return "authentication";

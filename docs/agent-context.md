@@ -1,5 +1,9 @@
 # Agent Handoff — Mapa Palmitas
 
+## Confirmed TLS failure — 2026-12-17
+
+Owner reports health reason tls_certificate. Added server-only DATABASE_CA_CERT support with strict validation and full peer/hostname verification; URL SSL parameters are removed before pg parsing to preserve the custom CA. Insecure modes/file paths are rejected. 12 tests/checks passed; build is compilation only. Awaiting official project database CA from owner (public .crt/.pem only, never credentials/private keys) before Preview env configuration and explicit new deployment. Not yet deployed; not a confirmed DB fix. Older immutable deployment URLs do not update. See deployment handoff.
+
 ## Preview connection failure — 2026-12-17
 
 Preview c240fa8 built successfully, but owner confirms health false/data 500. Reader password and Preview secret setup are owner-confirmed; real DB connection is failing, not validated. Added credential-safe health failure categories to distinguish TLS/auth/pooler/network without exposing driver errors. No secret values read, TLS checks disabled, DB data changed, or seed/backfill run. CARTO key watermark is a separate reported issue deferred by owner. Automatic Git deployments are disabled in vercel.json after the earlier canceled production-target build; deploy explicitly to Preview. See deployment handoff for evidence and diagnostic status.

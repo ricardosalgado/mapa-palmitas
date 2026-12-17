@@ -1,5 +1,17 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Confirmed TLS failure / CA support — 2026-12-17
+
+Owner reports diagnostic health `{"ok":false,"reason":"tls_certificate"}`. This confirms certificate verification failure, not a password/permission failure; the exact certificate-chain/hostname/expiry subcause is not yet captured. Do not claim the database is fixed. The old immutable c240fa8 deployment will not pick up newer code or configuration.
+
+`src/lib/db-connection.ts` now accepts the official database CA PEM in server-only `DATABASE_CA_CERT`. It always enforces `rejectUnauthorized: true` (including hostname verification), rejects insecure SSL modes, validates CA PEM structure and CA basic constraints, and strips URL `sslmode`/`ssl` parameters before passing explicit SSL configuration to pg. Otherwise pg's URL parser overwrites the custom CA. Local SSL certificate/key file paths are rejected; client private keys are not part of this deployment. Without a custom CA it uses system trust with full verification. No TLS bypass or secret-value inspection is used.
+
+Next owner action: download the database **CA certificate** from the project's Supabase Database Settings / SSL configuration (the dashboard may also link it under Connect). Obtain it from the authenticated official project dashboard, not a certificate scraped from an unverified failing connection. Owner may attach the public .crt/.pem certificate for the agent to inspect and configure as a Preview-only `DATABASE_CA_CERT`; never attach a private key, password, .env file or connection URI. If no certificate download appears, ask for a screenshot without secrets rather than guessing a CA or weakening verification. Do not toggle SSL enforcement/reset credentials for this step.
+
+Pending: receive the official CA, inspect issuer/fingerprint/validity, configure Preview environment and explicitly deploy the updated branch. Then retry health and data APIs using the NEW deployment URL. CA support is implemented but has not yet been deployed or tested against Supabase. CARTO remains deferred.
+
+Checks: 12 tests passed (includes pg Client configuration parsing without opening a socket), typecheck passed, lint passed with the pre-existing font warning, build passed with dummy build-only URL, diff check passed. No database data/schema/role changes.
+
 ## Preview failure and safe diagnostics — 2026-12-17
 
 The owner set the reader password and stored Sensitive DATABASE_URL variables for Preview, both generic and branch-specific. Vercel metadata confirms both scopes (values were not decrypted). The branch-specific variable takes precedence; two scopes alone are not evidence of a bad connection string. The secret-edit form's placeholder is not proof of the stored value.
