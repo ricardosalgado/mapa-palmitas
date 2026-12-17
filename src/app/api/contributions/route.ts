@@ -1,6 +1,6 @@
+import { denyEditing } from "@/lib/access-policy";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { activities, contributions, layers } from "@/db/schema";
 import {
   anchorOf,
@@ -14,7 +14,8 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const url = new URL(request.url);
   const estado = url.searchParams.get("estado")?.trim();
   const rows = await db
@@ -45,7 +46,8 @@ export async function GET(request: Request) {
 
 /** Registro de un aporte (equivalente a POST /api/features pero admitiendo tipos y gestión). */
 export async function POST(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await readJson<Record<string, unknown>>(request);
@@ -64,6 +66,11 @@ export async function POST(request: Request) {
   if (geometry && !insideCorregimientoWindow(geometry)) {
     return fail("La geometría queda fuera del corregimiento", 422);
   }
+  const rawProperties = (body.properties ?? {}) as Record<string, unknown>;
+  const properties = {
+    ...rawProperties,
+    ...(body.vereda !== undefined ? { vereda: body.vereda ? String(body.vereda) : null } : {}),
+  };
 
   const [aporte] = await db
     .insert(contributions)
@@ -74,7 +81,7 @@ export async function POST(request: Request) {
       descripcion: body.descripcion ? String(body.descripcion) : null,
       categoria: body.categoria ? String(body.categoria) : null,
       geometry: (geometry ?? null) as Record<string, unknown> | null,
-      properties: (body.properties ?? {}) as Record<string, unknown>,
+      properties,
       estado: "pendiente",
       autor: String(body.autor ?? "Anónimo"),
       contacto: body.contacto ? String(body.contacto) : null,

@@ -1,14 +1,12 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
-import { activities, contributions, features, importBatches, layers, sources } from "@/db/schema";
+import { contributions, features, layers, sources } from "@/db/schema";
 import { GROUPS, VEREDAS_OFICIALES } from "@/lib/catalog";
 import { ok } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  await ensureSeeded();
 
   const porCapa = await db
     .select({
@@ -47,17 +45,8 @@ export async function GET() {
     .from(contributions)
     .groupBy(contributions.estado);
 
-  const actividad = await db
-    .select()
-    .from(activities)
-    .orderBy(desc(activities.createdAt))
-    .limit(12);
-
-  const importaciones = await db
-    .select()
-    .from(importBatches)
-    .orderBy(desc(importBatches.createdAt))
-    .limit(5);
+  const actividad: never[] = [];
+  const importaciones: never[] = [];
 
   const totalCapas = await db.select({ n: sql<number>`count(*)::int` }).from(layers);
   const totalFuentes = await db.select({ n: sql<number>`count(*)::int` }).from(sources);

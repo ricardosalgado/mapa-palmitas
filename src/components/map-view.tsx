@@ -12,6 +12,7 @@ import type {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BASEMAPS, DEM_SOURCE, MAP_BOUNDS, MAP_CENTER, MAP_ZOOM, ROAD_CLASSES } from "@/lib/catalog";
 import type { CapasGeoJSON, GeoFeature } from "@/lib/client";
+import { isSelectableMapLayer } from "@/lib/map-selection";
 
 export type FocusTarget = { lon: number; lat: number; zoom?: number; nonce: number } | null;
 
@@ -104,7 +105,7 @@ function styleLayers(slug: string, color: string, geometryTypes: string[]): Laye
       paint: {
         "line-color": color,
         "line-width": slug === "limite-corregimiento" ? 2.2 : 1.4,
-        "line-dasharray": slug === "limite-corregimiento" ? undefined : [2, 1.5],
+        ...(slug === "limite-corregimiento" ? {} : { "line-dasharray": [2, 1.5] }),
       },
     } as LayerSpecification);
   }
@@ -206,6 +207,11 @@ export default function MapView(props: Props) {
     return map;
   }, [props.capas, props.data]);
 
+  const visibleRef = useRef(props.visible);
+  useEffect(() => {
+    visibleRef.current = props.visible;
+  }, [props.visible]);
+
   const handlersRef = useRef({
     pickMode: props.pickMode,
     onPick: props.onPick,
@@ -254,6 +260,12 @@ export default function MapView(props: Props) {
       ],
     };
 
+    // MapLibre GL JS v6 no longer resolves its worker reliably from a bundled
+    // import.meta.url in Next.js. Let Next emit the worker as a same-origin asset.
+    maplibregl.setWorkerUrl(
+      new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
+    );
+
     const map = new maplibregl.Map({
       container: containerRef.current,
       style,
@@ -277,11 +289,9 @@ export default function MapView(props: Props) {
       const { pickMode, onPick, onSelect } = handlersRef.current;
       const clickable = map
         .getStyle()
-        .layers.filter(
-          (l: LayerSpecification) => l.id.includes(":circle") || l.id.includes(":line") || l.id.includes(":fill"),
-        )
+        .layers.filter(isSelectableMapLayer)
         .map((l: LayerSpecification) => l.id);
-      const hits = map.queryRenderedFeatures(event.point, { layers: clickable });
+      const hits = clickable.length ? map.queryRenderedFeatures(event.point, { layers: clickable }) : [];
       if (hits.length && !pickMode) {
         const hit = hits[0];
         const slug = hit.layer.id.split(":")[0];
@@ -303,11 +313,9 @@ export default function MapView(props: Props) {
     map.on("mousemove", (event: MapMouseEvent) => {
       const clickable = map
         .getStyle()
-        .layers.filter(
-          (l: LayerSpecification) => l.id.endsWith(":circle") || l.id.endsWith(":line") || l.id.endsWith(":fill"),
-        )
+        .layers.filter(isSelectableMapLayer)
         .map((l: LayerSpecification) => l.id);
-      const hits = map.queryRenderedFeatures(event.point, { layers: clickable });
+      const hits = clickable.length ? map.queryRenderedFeatures(event.point, { layers: clickable }) : [];
       map.getCanvas().style.cursor = hits.length
         ? "pointer"
         : handlersRef.current.pickMode
@@ -368,48 +376,54 @@ export default function MapView(props: Props) {
         existing.setData(payload);
       } else {
         map.addSource(sourceId, { type: "geojson", data: payload });
-        const meta = layerMeta.get(slug);
-        const geometrias = meta?.geometrias?.length ? meta.geometrias : ["Point"];
-        const color = meta?.color ?? "#56cfe1";
-        const specs = styleLayers(slug, color, geometrias);
-        const firstSymbol = map.getLayer("labels-top");
-        for (const spec of specs) {
-          if (!map.getLayer(spec.id)) {
-            map.addLayer(spec, firstSymbol ? "labels-top" : undefined);
+      }
+
+      // Ensure every style layer exists even if an earlier addLayer failed midway.
+      // Source data can update on every filter change; reusing that pass makes layer
+      // creation idempotent and keeps newly activated themes recoverable.
+      const meta = layerMeta.get(slug);
+      const geometrias = meta?.geometrias?.length ? meta.geometrias : ["Point"];
+      const color = meta?.color ?? "#56cfe1";
+      const targetVisibility = visibleRef.current.includes(slug) ? "visible" : "none";
+      const specs = styleLayers(slug, color, geometrias);
+      for (const spec of specs) {
+        if (map.getLayer(spec.id)) continue;
+        map.addLayer(spec, map.getLayer("labels-top") ? "labels-top" : undefined);
+        map.setLayoutProperty(spec.id, "visibility", targetVisibility);
+      }
+
+      if (geometrias.includes("Point") && ["veredas-oficiales", "veredas-centros-poblados", "miradores-paisajisticos"].includes(slug)) {
+        const labelSpec = {
+          id: `${slug}:label`,
+          type: "symbol",
+          source: sourceId,
+          filter: ["==", ["geometry-type"], "Point"],
+          layout: {
+            "text-field": ["get", "nombre"],
+            "text-font": LABEL_FONT as unknown as string[],
+            "text-size": slug === "veredas-oficiales" ? 12.5 : 11,
+            "text-offset": [0, 1.35],
+            "text-anchor": "top",
+            "text-allow-overlap": false,
+            "text-ignore-placement": false,
+          },
+          paint: {
+            "text-color": slug === "veredas-oficiales" ? "#ffe3a3" : "#e7eef3",
+            "text-halo-color": "rgba(8,13,18,0.9)",
+            "text-halo-width": 1.4,
+          },
+        } as unknown as LayerSpecification;
+        if (!map.getLayer(labelSpec.id)) {
+          if (!map.getLayer("labels-top")) {
+            map.addLayer({
+              id: "labels-top",
+              type: "background",
+              paint: { "background-opacity": 0 },
+              layout: { visibility: "none" },
+            } as LayerSpecification);
           }
-        }
-        if (geometrias.includes("Point") && ["veredas-oficiales", "veredas-centros-poblados", "miradores-paisajisticos"].includes(slug)) {
-          const labelSpec = {
-            id: `${slug}:label`,
-            type: "symbol",
-            source: sourceId,
-            filter: ["==", ["geometry-type"], "Point"],
-            layout: {
-              "text-field": ["get", "nombre"],
-              "text-font": LABEL_FONT as unknown as string[],
-              "text-size": slug === "veredas-oficiales" ? 12.5 : 11,
-              "text-offset": [0, 1.35],
-              "text-anchor": "top",
-              "text-allow-overlap": false,
-              "text-ignore-placement": false,
-            },
-            paint: {
-              "text-color": slug === "veredas-oficiales" ? "#ffe3a3" : "#e7eef3",
-              "text-halo-color": "rgba(8,13,18,0.9)",
-              "text-halo-width": 1.4,
-            },
-          } as unknown as LayerSpecification;
-          if (!map.getLayer(labelSpec.id)) {
-            if (!map.getLayer("labels-top")) {
-              map.addLayer({
-                id: "labels-top",
-                type: "background",
-                paint: { "background-opacity": 0 },
-                layout: { visibility: "none" },
-              } as LayerSpecification);
-            }
-            map.addLayer(labelSpec, "labels-top");
-          }
+          map.addLayer(labelSpec, "labels-top");
+          map.setLayoutProperty(labelSpec.id, "visibility", targetVisibility);
         }
       }
     }
@@ -419,13 +433,13 @@ export default function MapView(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    for (const layer of map.getStyle().layers) {
-      if (!layer.id.includes(":")) continue;
-      const slug = layer.id.split(":")[0];
-      if (!props.data[slug]) continue;
-      const shouldBeVisible = props.visible.includes(slug);
+    for (const layer of map.getStyle().layers ?? []) {
+      const separator = layer.id.indexOf(":");
+      if (separator <= 0) continue;
+      const slug = layer.id.slice(0, separator);
+      if (!Object.hasOwn(props.data, slug)) continue;
+      const target = props.visible.includes(slug) ? "visible" : "none";
       const current = map.getLayoutProperty(layer.id, "visibility") as string | undefined;
-      const target = shouldBeVisible ? "visible" : "none";
       if (current !== target) map.setLayoutProperty(layer.id, "visibility", target);
     }
   }, [props.visible, props.data, mapReady]);

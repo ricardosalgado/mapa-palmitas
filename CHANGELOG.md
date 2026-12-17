@@ -1,0 +1,32 @@
+# Historial de desarrollo
+
+Los hitos siguientes describen cambios de código y evidencia, no releases estables ni despliegues públicos. Los commits y el [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) conservan el proceso completo.
+
+## 2026-12-17 — Consolidación del piloto para main
+
+- Propietario aprueba los textos actuales y autoriza integrar el trabajo avanzado a `main` mediante PR.
+- Portada reorganizada con estado real, navegación, configuración vigente, limitaciones y separación entre integración y producción.
+- Se incorporan guía de colaboración, plantillas de issues/PR y comprobaciones automáticas sin secretos.
+- No se declara release estable ni se autoriza lanzamiento público, migración de staging o despliegue Production.
+
+## 2026-12-17 — Preview funcional y minimización pública
+
+- `dba9e7b`: OSM estándar inicial; opciones CARTO pausadas por aviso de API key. Atributos cartográficos públicos mediante lista permitida; sin borrado de datos almacenados.
+- Propietario confirma conexión OK y funcionamiento en escritorio tras configurar CA oficial en Preview. Android Chrome revela sobrecarga de paneles: mejora móvil registrada, no implementada.
+- 15 pruebas automáticas, typecheck y build pasan; lint tiene una advertencia preexistente. Verificación de 687 objetos GeoJSON del repositorio: campos cartográficos principales preservados. No equivale a E2E completo.
+
+## 2026-12-17 — Consulta cerrada a edición y conexión segura
+
+- `95be67f`, `c240fa8`: servidor de solo lectura, sin seed/backfill por HTTP; permisos mínimos de lector en staging con autorización del propietario.
+- `b42f1a0`: health con categorías seguras; despliegues Git automáticos desactivados después de cancelar un despliegue dirigido a Production antes de estar listo.
+- `e4759c6`: soporte de CA oficial, verificación TLS/hostname estricta y pruebas. Sin bypass TLS ni credenciales en Git.
+
+## 2026-12-17 — Recuperación V1.2 y selección
+
+- `0fd0fb3`: recuperación del snapshot de desarrollo entregado mediante Drive, comparado con la base remota `2a535de`.
+- `9b148d7`: límites y referencias veredales excluidos del hit test temático; pruebas de selección. QA visual específico sigue documentado por separado.
+- Preservados worker explícito de MapLibre, omisión de dasharray cuando no aplica e instalación idempotente de fuentes/capas.
+
+## Base e investigación anteriores
+
+La base `2a535de` y los snapshots de V1.1/V1.2 preceden la recuperación. Los documentos de traspaso conservan evidencia histórica; sus estados antiguos no sustituyen la portada ni las actualizaciones fechadas más recientes. Modelo y fuentes: `docs/arquitectura-relacional-ejes.md` y `docs/source-catalog-and-research.md`.

@@ -67,6 +67,43 @@ export const features = pgTable(
   ],
 );
 
+/** Vocabulario controlado y normalizado para clasificar funciones, vocaciones y actividades. */
+export const taxonomyTerms = pgTable(
+  "taxonomy_terms",
+  {
+    id: serial("id").primaryKey(),
+    esquema: text("esquema").notNull(),
+    codigo: text("codigo").notNull(),
+    etiqueta: text("etiqueta").notNull(),
+    descripcion: text("descripcion"),
+    orden: integer("orden").notNull().default(100),
+    activo: boolean("activo").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("taxonomy_terms_scheme_code_idx").on(t.esquema, t.codigo)],
+);
+
+/** Relación muchos-a-muchos: cada entidad puede recibir varios términos controlados. */
+export const featureTaxonomies = pgTable(
+  "feature_taxonomies",
+  {
+    id: serial("id").primaryKey(),
+    featureId: integer("feature_id")
+      .notNull()
+      .references(() => features.id, { onDelete: "cascade" }),
+    termId: integer("term_id")
+      .notNull()
+      .references(() => taxonomyTerms.id, { onDelete: "cascade" }),
+    origen: text("origen").notNull().default("inferido"),
+    estadoVerificacion: text("estado_verificacion").notNull().default("no_verificado"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("feature_taxonomies_feature_term_idx").on(t.featureId, t.termId),
+    index("feature_taxonomies_term_idx").on(t.termId),
+  ],
+);
+
 /** Aportes colaborativos pendientes de moderación (núcleo del flujo participativo). */
 export const contributions = pgTable(
   "contributions",

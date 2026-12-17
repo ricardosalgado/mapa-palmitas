@@ -2,8 +2,9 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
 /**
- * DDL idempotente: garantiza que las tablas existan aunque no se haya corrido
- * `drizzle-kit push` en el entorno (el esquema canónico vive en src/db/schema.ts).
+ * DDL idempotente para inicialización en runtime. Las definiciones tipadas
+ * viven en src/db/schema.ts; los cambios en tablas existentes requieren una
+ * migración SQL explícita, ya que CREATE TABLE IF NOT EXISTS no altera columnas.
  */
 export async function ensureSchema(): Promise<void> {
   await db.execute(sql`
@@ -50,6 +51,29 @@ export async function ensureSchema(): Promise<void> {
     CREATE UNIQUE INDEX IF NOT EXISTS features_layer_source_idx ON features (layer_id, source_key);
     CREATE INDEX IF NOT EXISTS features_layer_idx ON features (layer_id);
     CREATE INDEX IF NOT EXISTS features_estado_idx ON features (estado);
+
+    CREATE TABLE IF NOT EXISTS taxonomy_terms (
+      id SERIAL PRIMARY KEY,
+      esquema TEXT NOT NULL,
+      codigo TEXT NOT NULL,
+      etiqueta TEXT NOT NULL,
+      descripcion TEXT,
+      orden INTEGER NOT NULL DEFAULT 100,
+      activo BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS taxonomy_terms_scheme_code_idx ON taxonomy_terms (esquema, codigo);
+
+    CREATE TABLE IF NOT EXISTS feature_taxonomies (
+      id SERIAL PRIMARY KEY,
+      feature_id INTEGER NOT NULL REFERENCES features(id) ON DELETE CASCADE,
+      term_id INTEGER NOT NULL REFERENCES taxonomy_terms(id) ON DELETE CASCADE,
+      origen TEXT NOT NULL DEFAULT 'inferido',
+      estado_verificacion TEXT NOT NULL DEFAULT 'no_verificado',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS feature_taxonomies_feature_term_idx ON feature_taxonomies (feature_id, term_id);
+    CREATE INDEX IF NOT EXISTS feature_taxonomies_term_idx ON feature_taxonomies (term_id);
 
     CREATE TABLE IF NOT EXISTS contributions (
       id SERIAL PRIMARY KEY,

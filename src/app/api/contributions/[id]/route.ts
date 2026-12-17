@@ -1,7 +1,9 @@
+import { denyEditing } from "@/lib/access-policy";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
+import { getFeatureTaxonomyMap, syncFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, contributions, features, layers } from "@/db/schema";
+import { deriveTaxonomyValues } from "@/lib/taxonomy";
 import { anchorOf, fail, ok, readJson, rowToGeoJSON, type Geometry } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +11,8 @@ export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, ctx: Ctx) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");
@@ -42,22 +45,47 @@ export async function PATCH(request: Request, ctx: Ctx) {
 
     if (aporte.tipo === "eliminacion" && props.feature_id) {
       const targetId = Number(props.feature_id);
-      if (Number.isFinite(targetId)) {
-        await db.delete(features).where(eq(features.id, targetId));
-        eliminado = true;
-      }
+      if (!Number.isSafeInteger(targetId) || targetId <= 0) return fail("feature_id inválido", 422);
+      const [deletedFeature] = await db
+        .delete(features)
+        .where(and(eq(features.id, targetId), eq(features.layerId, layer.id)))
+        .returning({ id: features.id });
+      if (!deletedFeature) return fail("El objeto a retirar no existe en la capa indicada", 409);
+      eliminado = true;
     } else if (geometry) {
       const anchor = anchorOf(geometry);
       const osmId = typeof props.osm_id === "string" ? props.osm_id : null;
-      const existente = osmId
-        ? await db
-            .select()
-            .from(features)
-            .where(and(eq(features.layerId, layer.id), eq(features.sourceKey, osmId)))
-            .limit(1)
-        : [];
+      const rawFeatureId = props.feature_id;
+      const hasFeatureId = rawFeatureId !== undefined && rawFeatureId !== null && String(rawFeatureId).trim() !== "";
+      let existente: (typeof features.$inferSelect)[] = [];
+
+      if (hasFeatureId) {
+        const targetId = Number(rawFeatureId);
+        if (!Number.isSafeInteger(targetId) || targetId <= 0) return fail("feature_id inválido", 422);
+        existente = await db
+          .select()
+          .from(features)
+          .where(and(eq(features.id, targetId), eq(features.layerId, layer.id)))
+          .limit(1);
+        if (!existente.length) return fail("El objeto a corregir no existe en la capa indicada", 409);
+      } else if (osmId) {
+        existente = await db
+          .select()
+          .from(features)
+          .where(and(eq(features.layerId, layer.id), eq(features.sourceKey, osmId)))
+          .limit(1);
+      }
 
       if (existente.length) {
+        const existingTaxonomies = (await getFeatureTaxonomyMap([existente[0].id])).get(existente[0].id);
+        const mergedProperties = {
+          ...(existente[0].properties as object),
+          ...(existingTaxonomies ?? {}),
+          ...props,
+          enriquecido_por: aporte.autor,
+        } as Record<string, unknown>;
+        const taxonomyValues = deriveTaxonomyValues(layer.slug, mergedProperties);
+        const properties = { ...mergedProperties, ...taxonomyValues };
         const [updated] = await db
           .update(features)
           .set({
@@ -66,13 +94,22 @@ export async function PATCH(request: Request, ctx: Ctx) {
             categoria: aporte.categoria ?? existente[0].categoria,
             estado: estadoObjeto,
             precision: aporte.precision,
-            properties: { ...(existente[0].properties as object), ...props, enriquecido_por: aporte.autor },
+            vereda: Object.prototype.hasOwnProperty.call(props, "vereda")
+              ? (props.vereda ? String(props.vereda) : null)
+              : existente[0].vereda,
+            geometry: geometry as Record<string, unknown>,
+            lon: anchor?.lon ?? null,
+            lat: anchor?.lat ?? null,
+            properties,
             updatedAt: new Date(),
           })
           .where(eq(features.id, existente[0].id))
           .returning();
-        publicado = rowToGeoJSON(updated, layer);
+        const updatedTaxonomies = await syncFeatureTaxonomies(updated.id, layer.slug, properties, "moderado");
+        publicado = rowToGeoJSON(updated, layer, updatedTaxonomies);
       } else {
+        const taxonomyValues = deriveTaxonomyValues(layer.slug, props);
+        const properties = { ...props, ...taxonomyValues, aporte_id: aporte.id };
         const [created] = await db
           .insert(features)
           .values({
@@ -83,7 +120,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
             categoria: aporte.categoria,
             vereda: props.vereda ? String(props.vereda) : null,
             geometry: geometry as Record<string, unknown>,
-            properties: { ...props, aporte_id: aporte.id },
+            properties,
             estado: estadoObjeto,
             precision: aporte.precision,
             lon: anchor?.lon ?? null,
@@ -92,7 +129,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
             aportadoPor: aporte.autor ?? "comunidad",
           })
           .returning();
-        publicado = rowToGeoJSON(created, layer);
+        const createdTaxonomies = await syncFeatureTaxonomies(created.id, layer.slug, properties, "moderado");
+        publicado = rowToGeoJSON(created, layer, createdTaxonomies);
       }
     }
 
@@ -122,7 +160,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
 }
 
 export async function DELETE(_request: Request, ctx: Ctx) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const { id } = await ctx.params;
   const numeric = Number(id);
   if (!Number.isFinite(numeric)) return fail("id inválido");

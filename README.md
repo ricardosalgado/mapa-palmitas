@@ -1,120 +1,89 @@
 # Palmitas · Mapa vivo
-### Mapa interactivo, actualizable y colaborativo del Corregimiento 50 – San Sebastián de Palmitas (Distrito de Medellín)
 
-Piloto fullstack que integra en un solo lugar la información cartográfica pertinente del corregimiento:
-red de caminos, lugares histórico-culturales, posadas y alojamientos, fincas de vocación turística,
-puntos de suministro de bienes y servicios, límites y veredas, hidrografía, cerros y relieve.
-La interactividad del piloto es la **activación de capas**, más un flujo completo de **aporte ciudadano →
-moderación → publicación** y un **importador GeoJSON** para agregar temas nuevos sin tocar código.
+Visor cartográfico del Corregimiento 50 — San Sebastián de Palmitas, Distrito de Medellín. Reúne capas territoriales, caminos, servicios, patrimonio, naturaleza y fuentes documentales para explorar el territorio con su procedencia y nivel de certeza.
 
----
+**Estado: piloto de consulta, en desarrollo.** Conexión y visualización en escritorio confirmadas por el propietario. Preview protegida; todavía no hay lanzamiento público aprobado. Los textos actuales fueron aprobados editorialmente por el propietario el **17 de diciembre de 2026**. Esto no certifica la exactitud jurídica, privacidad exhaustiva ni verificación de campo de cada registro.
 
-## 1. ¿Qué existe ya? (resultado de la investigación)
+## Empieza aquí
 
-| Pregunta | Respuesta |
-| --- | --- |
-| ¿Existe un mapa interactivo público con todas estas capas para Palmitas? | **No.** El Distrito publica el plano del corregimiento en su Catálogo de Mapas (PDF 1:17.000, Decreto 346 de 2000) y descargas GDB/SHP/KML en GeoMedellín / ArcGIS Hub. Hay un geovisor institucional general (*Mapas Medellín*), pero no un visor temático del corregimiento ni colaborativo. |
-| ¿Qué repositorios se pueden aprovechar? | GeoMedellín y su portal ArcGIS Hub (datos oficiales), Catálogo de Mapas (fichas por vereda), Gerencia de Corregimientos de Antioquia (plano de las 8 veredas, 2022), OpenStreetMap (relación **3541284** + Overpass + polygons.openstreetmap.fr), Metabolism of Cities Data Hub (GeoJSON de comunas/corregimientos), SIATA y datos abiertos del AMVA (ambiental), IGAC/Catastro Antioquia y DANE (base y códigos), Registro Nacional de Turismo (validación de alojamientos), uMap / HOT Tasking Manager / Mapillary (captura y verificación comunitaria), MapLibre GL JS / Leaflet / Turf.js / QGIS / PostGIS (motor). |
-| ¿Cuál es la cobertura real hoy? | Extracción OSM ejecutada para este piloto: **457 tramos viales** (Ruta 62 Medellín–San Jerónimo, Túnel Fernando Gómez Martínez, Antigua Vía al Mar, vías veredales, 141 caminos/senderos), **111 cauces** con 33 quebradas nombradas, **79** elementos naturales, **13** centros poblados/localidades, **12** equipamientos de salud/educación/gobierno, **7** gastronómicos, **4** predios agropecuarios, **1** alojamiento y **2** culturales. |
-| ¿Dónde está el vacío? | En la capa económico-turística y patrimonial: posadas, fincas de vocación turística, comercio de detalle, paraderos y sitios de memoria. Ese vacío es exactamente lo que cierra el módulo colaborativo. |
-| ¿Y los límites veredales? | Las **8 veredas** están documentadas (La Suiza, La Sucia, Urquitá, Palmitas Sector Central, Volcana-Guayabal, La Frisola, La Aldea, Potrera-Miserenga), pero los **polígonos no se descargan con un clic**: se solicitan al DAP con el formato FO-GINF 60 (procedimiento PR-GINF 024). El piloto publica puntos de referencia anclados a evidencia real (escuelas veredales, caseríos, quebradas) y deja la capa lista para recibir el polígono por importación. |
+| Si buscas… | Consulta |
+|---|---|
+| Qué cambió y cómo llegamos aquí | [Historial de desarrollo](CHANGELOG.md) · [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) |
+| Próximas mejoras y criterios de aceptación | [Backlog](docs/product-backlog.md) |
+| Colaborar o reportar un problema | [Guía de contribución](CONTRIBUTING.md) |
+| Arquitectura, fuentes y límites | [Modelo relacional](docs/arquitectura-relacional-ejes.md) · [Fuentes e investigación](docs/source-catalog-and-research.md) |
+| Despliegue, acceso y operación | [Guía técnica de despliegue](docs/public-viewer-deployment.md) |
+| Continuar una sesión técnica | [Contexto para agentes](docs/agent-context.md) · [AGENTS.md](AGENTS.md) |
 
-## 2. Método recomendado (y por qué)
+## Qué funciona hoy
 
-**Visor propio MapLibre GL JS + PostgreSQL (GeoJSON en `jsonb`) + API REST + importadores automáticos +
-flujo colaborativo con moderación.** Alternativas evaluadas:
+- Una sola aplicación Next.js 16 / React 19 / MapLibre GL JS 6, con PostgreSQL y Drizzle.
+- Catálogo de 14 capas temáticas, búsqueda, fichas y filtros territoriales.
+- Taxonomías de vocaciones, productos, modalidades y funciones de red: OR dentro de cada grupo, AND entre grupos.
+- Mapas base OSM estándar, OpenTopoMap y Esri; relieve y vista 3D opcionales. CARTO queda pausado por su aviso de API key.
+- Consulta de datos sin edición: el servidor bloquea todas las mutaciones, incluso las administrativas. No existe un interruptor para habilitar edición.
+- Metadatos públicos limitados a atributos cartográficos; no se envían contactos, identidades de aportantes ni atributos OSM anidados arbitrarios.
 
-- *Google My Maps / uMap*: cero desarrollo, pero sin API ni modelo de datos propio → útiles para el taller de captura, no como sistema permanente.
-- *ArcGIS Online + Hub*: dato oficial potente, pero con costos/licencias y gobernanza centralizada → se usa como **fuente**, no como visor del corregimiento.
-- *QGIS2Web / export estático*: mapa congelado, sin actualización ni aportes → descartado como producto (QGIS sí entra como editor).
-- *Leaflet + GeoJSON en GitHub Pages*: gratis y versionable, pero la comunidad no aporta sin saber git → superado por BD + API.
-- *Kepler.gl / deck.gl*: excelente para volúmenes masivos y 3D → complemento futuro.
+**Limitaciones conocidas:** en Android los paneles ocupan demasiado espacio; la interfaz móvil con paneles plegables/arrastrables es trabajo pendiente. Los permisos temporales de taller, la edición autenticada y la deduplicación entre capas tampoco están implementados. El funcionamiento general en escritorio está confirmado, pero no equivale a completar toda la [matriz de QA de selección](docs/map-click-qa.md).
 
-Ventajas del método elegido: permanente, actualizable (sincronización OSM re-ejecutable), extensible (capas nuevas por API),
-colaborativo con trazabilidad, sin costo de licencias, operable por agentes de IA vía HTTP, y con lectura topográfica real
-(sombreado de relieve y terreno 3D con DEM abierto).
+> El mapa no sustituye cartografía oficial ni certifica límites, derechos de paso, acceso, seguridad o vigencia normativa. El límite actual usa geometría comunitaria OSM y las referencias de veredas no equivalen a polígonos oficiales. Las rutas y registros por verificar mantienen su incertidumbre.
 
-## 3. Arquitectura
+## Ejecutar localmente
 
-```
-Fuentes ──▶ Ingesta ─────────────▶ PostgreSQL ─────▶ API REST ─────▶ Visor MapLibre
-OSM/Overpass  scripts/import-osm.py   layers            /api/layers      5 mapas base
-polygons.osm  POST /api/import        features          /api/features    hillshade + 3D
-GeoMedellín   POST /api/layers        contributions     /api/contributions  14+ capas
-ArcGIS Hub    POST /api/features      sources           /api/import      fichas, búsqueda
-uMap / GPS    POST /api/admin/sync    import_batches    /api/stats       aporte con clic
-RNT / SIATA                           activities        /api/sources     moderación
-```
-
-- `scripts/import-osm.py`: consulta 5 espejos Overpass con reintentos, recorta al polígono del corregimiento,
-  traduce etiquetas a alias en español y escribe `data/osm/*.geojson` (+ `_stats.json` y caché `_raw_*`).
-- `src/lib/catalog.ts`: configuración declarativa de grupos, capas, simbología, mapas base, semillas curatoriales,
-  fuentes y el informe de investigación. Agregar un tema = agregar una entrada (o usar el formulario *Nueva capa*).
-- `src/db/schema.ts` + `src/db/migrate.ts`: esquema Drizzle y DDL idempotente. Migración prevista a PostGIS
-  (`geometry` + índice GiST) cuando lleguen los polígonos veredales oficiales.
-- `src/db/seed.ts`: siembra automática en el primer request (capas, 699 objetos OSM/curatoriales, 25 fuentes,
-  7 aportes de ejemplo en cola de moderación, bitácora).
-
-## 4. Capas del piloto
-
-| Grupo | Capas | Objetos |
-| --- | --- | --- |
-| Territorio y límites | Límite del corregimiento · Veredas (8) – puntos de referencia · Centros poblados y localidades | 1 · 8 · 13 |
-| Movilidad y caminos | Red de caminos y vías (6 clases simbologizadas) · Paraderos y transporte | 457 · 0 |
-| Turismo y hospedaje | Posadas y alojamientos · Fincas de vocación turística · Miradores y altos paisajísticos | 1 · 4 · 4 |
-| Bienes y servicios | Gastronomía y paradores · Comercio y abastecimiento · Salud, educación y servicios públicos | 7 · 0 · 12 |
-| Cultura y patrimonio | Patrimonio histórico y cultural | 2 |
-| Ambiental y topográfico | Hidrografía · Naturaleza, cerros y bosques | 111 · 79 |
-
-Las capas con 0 objetos no son un error: muestran el vacío de la fuente y son el objetivo de la primera campaña
-colaborativa (hay aportes de ejemplo esperando moderación para estrenarlas).
-
-## 5. Cómo correrlo
+Requisitos: **Node.js 22.x**, npm y PostgreSQL de desarrollo previamente provisionado. Usa `npm ci`: el lockfile está versionado.
 
 ```bash
-npm install
-npx drizzle-kit push          # crea el esquema (también se crea solo con el DDL idempotente)
-npm run build && npm run start
+npm ci
+# Configura .env.local, ignorado por Git, sin compartir sus valores.
+npm run dev
 ```
 
-La base de datos se siembra sola en la primera petición a `/api/layers`.
+Variables exclusivamente del servidor:
 
-Mantenimiento del dato:
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=verify-full
+# Si el proveedor requiere una CA propia:
+# DATABASE_CA_CERT=certificado PEM oficial del proveedor
+```
+
+Nunca uses `NEXT_PUBLIC_` para credenciales ni desactives la verificación TLS. El certificado admite PEM multilínea o saltos escapados. Abre <http://localhost:3000>.
+
+**Las visitas no crean tablas ni cargan datos.** El esquema y los datos deben provisionarse mediante mantenimiento revisado fuera de las rutas HTTP. Consulta `supabase/migrations/` y la guía técnica antes de preparar una base nueva. `CREATE TABLE IF NOT EXISTS` no modifica columnas existentes: los cambios estructurales requieren SQL versionada y pruebas en una base desechable. No repitas seed/backfill contra el staging existente para probar la interfaz.
+
+### Verificaciones
 
 ```bash
-python3 scripts/import-osm.py          # re-extrae OSM y regenera data/osm/*.geojson
-curl -X POST http://localhost:3000/api/admin/sync   # re-importa a la BD (upsert, no duplica)
+npm run test:policy
+npm run typecheck
+npm run lint
+npm run build
+git diff --check
 ```
 
-## 6. API
+El build necesita configuración de DB; compilar con una URL ficticia solo valida compilación, **no conexión**. Las pruebas no necesitan secretos. Lint conserva una advertencia conocida de fuentes. La comprobación HTTP local adicional es `node scripts/test-public-api.mjs` con el servidor iniciado; prueba cierres de escritura, no sustituye QA visual.
 
-| Método y ruta | Uso |
-| --- | --- |
-| `GET /api/layers` | Capas con conteos y aportes pendientes |
-| `POST /api/layers` | Crea una capa temática nueva (slug, grupo, color, geometrías) |
-| `GET /api/features?layers=&vereda=&q=` | GeoJSON por capas, filtro por vereda o búsqueda |
-| `POST /api/features` | Aporte ciudadano (propuesta a moderación o publicación directa) |
-| `PATCH /api/features/:id` · `DELETE /api/features/:id` | Corrección / retiro de un objeto |
-| `GET /api/contributions?estado=` | Cola de aportes |
-| `POST /api/contributions` | Propuesta tipada (`nuevo`, `correccion`, `enriquecimiento`, `eliminacion`, `gestion`) |
-| `PATCH /api/contributions/:id` | Moderación: `aprobada` publica, `rechazada` archiva con nota |
-| `POST /api/import` | Importador GeoJSON universal (capa existente o nueva, upsert por `source_key`) |
-| `POST /api/admin/sync` | Re-sincronización desde `data/osm/*.geojson` |
-| `GET /api/stats` · `GET /api/sources` · `GET /api/research` | Inventario, fuentes/repositorios e informe de investigación |
+## API y seguridad de acceso
 
-## 7. Gobernanza y licencias
+| Lectura permitida | Finalidad |
+|---|---|
+| `GET /api/health` | Conexión SQL; diagnóstico de fallo acotado, sin errores crudos |
+| `GET /api/layers`, `/api/features` | Capas y GeoJSON filtrado |
+| `GET /api/stats`, `/api/sources`, `/api/research` | Estadísticas públicas, fuentes y documentación |
 
-- **Editor ciudadano**: aporta con clic en el mapa; todo entra como propuesta con autor y precisión declarada.
-- **Moderador** (JAL, Gerencia de Corregimientos, academia): aprueba, corrige o rechaza con nota.
-- **Administrador de datos**: ejecuta importadores, crea capas y revisa la bitácora.
-- **Estados del dato**: `verificado_osm`, `publicado`, `por_verificar`. Cada ficha muestra su fuente y su estado.
-- **Atribución**: © colaboradores de OpenStreetMap (ODbL 1.0) para las capas OSM; Distrito de Medellín –
-  GeoMedellín/DAP (CC BY-SA 4.0) para datos oficiales; teselas de CARTO, OpenTopoMap y Esri; DEM de
-  AWS Terrain Tiles (datos abiertos).
+POST/PATCH/DELETE, importación, sincronización, aportes y detalle crudo no son interfaces públicas de edición. Proxy y handlers cierran las mutaciones antes de consultar la DB. Los módulos históricos de mantenimiento no implican autorización para ejecutarlos.
 
-## 8. Ruta con agentes de IA
+## Cómo organizamos el desarrollo
 
-Fase 0 descubrimiento de fuentes · Fase 1 extracción y normalización · Fase 2 modelo de datos y API ·
-Fase 3 visor · **Fase 4 captura comunitaria (siguiente)** · **Fase 5 límites veredales oficiales (siguiente)** ·
-Fase 6 operación permanente con QA topológica. El detalle, los riesgos y las mitigaciones están en el panel
-**Investigación** del visor y en `src/lib/catalog.ts` (`RESEARCH`).
+- **`main`:** base integrada y revisada; no significa automáticamente producción ni release estable.
+- **Ramas de trabajo + pull requests:** cada cambio explica alcance, pruebas y pendientes. El PR inicial conserva los commits de recuperación, correcciones y endurecimiento.
+- **Issues y backlog:** problemas reproducibles y mejoras con aceptación explícita; no prometer como implementado lo que solo está diseñado.
+- **Releases/tags:** reservarlos para hitos aceptados, con notas y limitaciones. Por ahora es un piloto, sin release estable declarado.
+- **GitHub es la fuente del código.** Drive conserva snapshots históricos y archivos de traspaso; no se edita como otra versión paralela.
+
+Los despliegues Git automáticos están desactivados en `vercel.json`. Preview usa staging y sigue protegida; publicar al público o desplegar Production exige una decisión separada sobre acceso, base de producción, respaldos y aprobación del propietario. No se publica aquí una URL de preview efímera como si fuera el sitio comunitario definitivo.
+
+## Datos, atribución y licencias
+
+Conserva procedencia, fechas, licencias e incertidumbre de cada fuente. No presupongas que todos los datos externos comparten una licencia ni que su publicación autoriza usos ilimitados. OSM y los proveedores de teselas requieren atribución y respetar sus políticas; los servidores públicos de OSM no ofrecen SLA ni descarga masiva/offline.
+
+El [catálogo de fuentes](docs/source-catalog-and-research.md) distingue evidencias y verificaciones pendientes. Este repositorio no declara por esta actualización una licencia general nueva para el código ni relicencia datos de terceros.

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ESTADO_LABELS } from "@/lib/catalog";
+import { ESTADO_LABELS, PLANNING_INSTRUMENTS } from "@/lib/catalog";
+import { normalizeTaxonomyValues, TAXONOMY_GROUPS, type TaxonomyProperty, type TaxonomyValues } from "@/lib/taxonomy";
 import { api, type Aporte, type Capa, type Fuente, type GeoFeature, type Grupo, type Stats } from "@/lib/client";
 
 /* ------------------------------------------------------------- primitivas UI */
@@ -103,15 +104,21 @@ const IGNORED_PROPS = new Set([
   "actualizado",
   "feature_id",
   "etiquetas_osm",
+  "vocaciones",
+  "productos",
+  "modalidades",
+  "funciones_red",
 ]);
 
 export function DetallePanel({
+  readOnly = true,
   feature,
   capas,
   onClose,
   onEdit,
   onEliminar,
 }: {
+  readOnly?: boolean;
   feature: GeoFeature | null;
   capas: Capa[];
   onClose: () => void;
@@ -133,6 +140,8 @@ export function DetallePanel({
   const capa = capas.find((c) => c.slug === props.layer_slug);
   const extras = Object.entries(props).filter(([k, v]) => !IGNORED_PROPS.has(k) && v !== null && v !== "");
   const estado = String(props.estado ?? "publicado");
+  const taxonomies = normalizeTaxonomyValues(props);
+  const taxonomyGroups = TAXONOMY_GROUPS.filter((group) => taxonomies[group.property].length > 0);
   const tono =
     estado === "verificado_osm" ? "teal" : estado === "por_verificar" ? "amber" : estado === "publicado" ? "lime" : "slate";
 
@@ -150,13 +159,35 @@ export function DetallePanel({
 
       {props.descripcion ? <p className="text-[12.5px] leading-relaxed text-mist-300">{String(props.descripcion)}</p> : null}
 
+      {taxonomyGroups.length > 0 && (
+        <>
+          <SectionTitle>Ejes asociados</SectionTitle>
+          <div className="space-y-2 rounded-md border border-night-800 bg-night-950/40 p-3">
+            {taxonomyGroups.map((group) => (
+              <div key={group.scheme}>
+                <p className="mb-1 text-[10px] uppercase tracking-wider text-mist-500">{group.label}</p>
+                <div className="flex flex-wrap gap-1">
+                  {taxonomies[group.property].map((code) => (
+                    <Badge
+                      key={code}
+                      texto={group.terms.find((term) => term.code === code)?.label ?? code}
+                      tono={group.scheme === "modality" ? "teal" : group.scheme === "network_function" ? "amber" : "slate"}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <dl className="grid grid-cols-2 gap-2 rounded-md border border-night-700 bg-night-950/60 p-3 text-[11.5px]">
         <Info label="Vereda" value={props.vereda ? String(props.vereda) : "por asignar"} />
         <Info
           label="Coordenadas"
           value={firstCoordText(feature.geometry?.coordinates)}
         />
-        <Info label="Aportado por" value={String(props.aportado_por ?? "—")} />
+        {props.aportado_por ? <Info label="Aportado por" value={String(props.aportado_por)} /> : null}
         <Info label="Tipo geometría" value={feature.geometry?.type ?? "—"} />
       </dl>
 
@@ -188,11 +219,11 @@ export function DetallePanel({
       ) : null}
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <Btn variant="primary" onClick={() => onEdit(feature)}>
+        {!readOnly && <Btn variant="primary" onClick={() => onEdit(feature)}>
           Proponer corrección
-        </Btn>
+        </Btn>}
         <Btn onClick={onClose}>Cerrar</Btn>
-        {confirmando ? (
+        {!readOnly && (confirmando ? (
           <span className="flex items-center gap-2">
             <Btn variant="danger" onClick={() => void onEliminar(feature.id)}>
               Confirmar retiro
@@ -203,7 +234,7 @@ export function DetallePanel({
           <Btn variant="danger" onClick={() => setConfirmando(true)}>
             Retirar objeto
           </Btn>
-        )}
+        ))}
       </div>
     </div>
   );
@@ -268,6 +299,7 @@ const CATEGORIAS: Record<string, string[]> = {
 export function AportarPanel({
   capas,
   capaInicial,
+  nombreInicial,
   featureOriginal,
   pickMode,
   setPickMode,
@@ -290,27 +322,51 @@ export function AportarPanel({
   onError: (mensaje: string) => void;
 }) {
   const [layerSlug, setLayerSlug] = useState(capaInicial ?? "alojamiento-posadas");
-  const [nombre, setNombre] = useState(featureOriginal ? String(featureOriginal.properties?.nombre ?? "") : "");
-  const [categoria, setCategoria] = useState("");
-  const [descripcion, setDescripcion] = useState("");
-  const [veredaSel, setVeredaSel] = useState("");
-  const [precision, setPrecision] = useState("aproximada");
+  const originalProperties = featureOriginal?.properties;
+  const [nombre, setNombre] = useState(String(originalProperties?.nombre ?? nombreInicial ?? ""));
+  const [taxonomyValues, setTaxonomyValues] = useState<TaxonomyValues>(() => normalizeTaxonomyValues(originalProperties));
+  const [categoria, setCategoria] = useState(String(originalProperties?.categoria ?? ""));
+  const [descripcion, setDescripcion] = useState(String(originalProperties?.descripcion ?? ""));
+  const [veredaSel, setVeredaSel] = useState(String(originalProperties?.vereda ?? ""));
+  const [precision, setPrecision] = useState(String(originalProperties?.precision ?? "aproximada"));
   const [autor, setAutor] = useState("");
   const [contacto, setContacto] = useState("");
   const [modo, setModo] = useState<"propuesta" | "directo">("propuesta");
   const [enviando, setEnviando] = useState(false);
 
-  const capasEditables = useMemo(() => capas.filter((c) => c.editable !== false), [capas]);
+  const toggleTaxonomyValue = (property: TaxonomyProperty, code: string) => {
+    setTaxonomyValues((current) => ({
+      ...current,
+      [property]: current[property].includes(code)
+        ? current[property].filter((value) => value !== code)
+        : [...current[property], code],
+    }));
+  };
+
+  const capasEditables = useMemo(
+    () => capas.filter((c) => c.editable !== false || c.slug === layerSlug),
+    [capas, layerSlug],
+  );
   const opciones = CATEGORIAS[layerSlug] ?? [];
-  const coordBase = featureOriginal?.geometry ? (firstCoord(featureOriginal.geometry.coordinates) as [number, number] | null) : null;
+  const isOriginalPoint = featureOriginal?.geometry?.type === "Point";
+  const coordBase = isOriginalPoint && featureOriginal?.geometry
+    ? (firstCoord(featureOriginal.geometry.coordinates) as [number, number] | null)
+    : null;
   const coords = picked ?? coordBase;
 
   const submit = async () => {
     if (!nombre.trim()) return onError("Escriba el nombre del lugar.");
-    if (!coords) return onError("Fije la posición: active el modo captura y haga clic en el mapa.");
+    if ((!featureOriginal || isOriginalPoint) && !coords) {
+      return onError("Fije la posición: active el modo captura y haga clic en el mapa.");
+    }
     setEnviando(true);
     try {
-      const geometry = { type: "Point", coordinates: [Number(coords[0].toFixed(6)), Number(coords[1].toFixed(6))] };
+      const geometry = featureOriginal && !isOriginalPoint
+        ? featureOriginal.geometry
+        : coords
+          ? { type: "Point", coordinates: [Number(coords[0].toFixed(6)), Number(coords[1].toFixed(6))] }
+          : null;
+      if (!geometry) return onError("No se pudo conservar la geometría original.");
       const payload: Record<string, unknown> = {
         layerSlug,
         nombre: nombre.trim(),
@@ -321,12 +377,18 @@ export function AportarPanel({
         autor: autor.trim() || "Anónimo",
         contacto: contacto.trim() || null,
         geometry,
+        properties: taxonomyValues,
       };
       if (featureOriginal?.id) {
         await api.nuevaPropuesta({
           ...payload,
           tipo: "correccion",
-          properties: { feature_id: featureOriginal.id, osm_id: featureOriginal.properties?.osm_id ?? null },
+          properties: {
+            feature_id: featureOriginal.id,
+            osm_id: featureOriginal.properties?.osm_id ?? null,
+            vereda: veredaSel || null,
+            ...taxonomyValues,
+          },
         });
         await onDone("Corrección enviada a la cola de moderación.");
       } else if (modo === "directo") {
@@ -357,25 +419,37 @@ export function AportarPanel({
         </p>
       )}
 
-      <div className="rounded-md border border-night-700 bg-night-950/60 p-3">
-        <div className="flex items-center justify-between">
-          <span className="font-display text-[11px] uppercase tracking-[0.16em] text-mist-500">Posición</span>
-          <Btn variant={pickMode ? "primary" : "ghost"} onClick={() => setPickMode(!pickMode)}>
-            {pickMode ? "Capturando… (clic en el mapa)" : "Activar captura"}
-          </Btn>
+      {featureOriginal && !isOriginalPoint ? (
+        <div className="rounded-md border border-night-700 bg-night-950/60 p-3 text-[11.5px] leading-relaxed text-mist-400">
+          Se conservará la geometría original ({featureOriginal.geometry?.type ?? "sin geometría"}). Este formulario
+          permite corregir atributos y etiquetas, pero no reemplaza trazados de rutas ni polígonos por un punto.
         </div>
-        <p className="mt-2 font-mono text-[12px] text-teal-signal">
-          {coords ? `${Number(coords[1]).toFixed(5)}, ${Number(coords[0]).toFixed(5)}` : "sin posición"}
-        </p>
-        {picked && (
-          <button className="mt-1 text-[11px] text-mist-500 underline hover:text-coral" onClick={() => setPicked(null)}>
-            limpiar punto capturado
-          </button>
-        )}
-      </div>
+      ) : (
+        <div className="rounded-md border border-night-700 bg-night-950/60 p-3">
+          <div className="flex items-center justify-between">
+            <span className="font-display text-[11px] uppercase tracking-[0.16em] text-mist-500">Posición</span>
+            <Btn variant={pickMode ? "primary" : "ghost"} onClick={() => setPickMode(!pickMode)}>
+              {pickMode ? "Capturando… (clic en el mapa)" : "Activar captura"}
+            </Btn>
+          </div>
+          <p className="mt-2 font-mono text-[12px] text-teal-signal">
+            {coords ? `${Number(coords[1]).toFixed(5)}, ${Number(coords[0]).toFixed(5)}` : "sin posición"}
+          </p>
+          {picked && (
+            <button className="mt-1 text-[11px] text-mist-500 underline hover:text-coral" onClick={() => setPicked(null)}>
+              limpiar punto capturado
+            </button>
+          )}
+        </div>
+      )}
 
       <Field label="Capa temática">
-        <select value={layerSlug} onChange={(e) => setLayerSlug(e.target.value)} className={inputClass}>
+        <select
+          value={layerSlug}
+          onChange={(e) => setLayerSlug(e.target.value)}
+          className={inputClass}
+          disabled={Boolean(featureOriginal)}
+        >
           {capasEditables.map((c) => (
             <option key={c.slug} value={c.slug}>
               {c.nombre}
@@ -394,6 +468,37 @@ export function AportarPanel({
           ))}
         </datalist>
       </Field>
+      <section className="space-y-2 rounded-md border border-night-700 bg-night-950/50 p-3">
+        <div>
+          <p className="font-display text-[10.5px] uppercase tracking-[0.16em] text-mist-500">Ejes y etiquetas</p>
+          <p className="mt-1 text-[10.5px] leading-snug text-mist-500">
+            Seleccione solo etiquetas sustentadas por la fuente o validadas. Una finca agrícola no se marca como agroturística sin oferta confirmada; una ruta no implica permiso de paso.
+          </p>
+        </div>
+        {TAXONOMY_GROUPS.map((group) => (
+          <details key={group.scheme} className="rounded border border-night-800 bg-night-950/60">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-2 py-1.5 text-[11px] text-mist-200">
+              <span className="flex-1">{group.label}</span>
+              {taxonomyValues[group.property].length > 0 && (
+                <span className="rounded-full bg-teal-signal/15 px-1.5 text-[9px] font-bold text-teal-signal">{taxonomyValues[group.property].length}</span>
+              )}
+            </summary>
+            <div className="max-h-44 overflow-y-auto border-t border-night-800 px-2 py-1.5">
+              {group.terms.map((term) => (
+                <label key={term.code} className="flex cursor-pointer items-start gap-2 py-1 text-[10.5px] text-mist-300">
+                  <input
+                    type="checkbox"
+                    checked={taxonomyValues[group.property].includes(term.code)}
+                    onChange={() => toggleTaxonomyValue(group.property, term.code)}
+                    className="mt-0.5 accent-teal-signal"
+                  />
+                  <span>{term.label}</span>
+                </label>
+              ))}
+            </div>
+          </details>
+        ))}
+      </section>
       <Field label="Descripción">
         <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={3} className={inputClass} placeholder="Servicios, acceso, horarios, contacto, historia del lugar…" />
       </Field>
@@ -787,7 +892,7 @@ export function ModeracionPanel({
 
 /* ------------------------------------------------------------------ datos */
 
-export function DatosPanel({ stats, onSincronizar }: { stats: Stats | null; onSincronizar: () => Promise<void> }) {
+export function DatosPanel({ stats, onSincronizar, readOnly = true }: { stats: Stats | null; onSincronizar: () => Promise<void>; readOnly?: boolean }) {
   const [sync, setSync] = useState(false);
   if (!stats) return <p className="text-[12.5px] text-mist-400">Cargando inventario…</p>;
   const maxCapa = Math.max(1, ...stats.porCapa.map((c) => c.total));
@@ -829,6 +934,7 @@ export function DatosPanel({ stats, onSincronizar }: { stats: Stats | null; onSi
         ))}
       </ul>
 
+      {!readOnly && <>
       <SectionTitle>Sincronización con OpenStreetMap</SectionTitle>
       <p className="text-[11.5px] leading-relaxed text-mist-400">
         Re-ejecuta la carga de los archivos generados por <span className="font-mono text-teal-signal">scripts/import-osm.py</span>{" "}
@@ -846,6 +952,7 @@ export function DatosPanel({ stats, onSincronizar }: { stats: Stats | null; onSi
       >
         {sync ? "Sincronizando…" : "Sincronizar ahora"}
       </Btn>
+      </>}
 
       <SectionTitle>Importaciones recientes</SectionTitle>
       <ul className="space-y-1">
@@ -892,7 +999,7 @@ function Kpi({ label, value, tone }: { label: string; value: number; tone?: "tea
 export function InvestigacionPanel({ onError }: { onError: (mensaje: string) => void }) {
   const [informe, setInforme] = useState<Awaited<ReturnType<typeof api.informe>> | null>(null);
   const [fuentes, setFuentes] = useState<Fuente[]>([]);
-  const [pestana, setPestana] = useState<"metodo" | "fuentes" | "riesgos">("metodo");
+  const [pestana, setPestana] = useState<"metodo" | "fuentes" | "planeacion" | "riesgos">("metodo");
 
   useEffect(() => {
     Promise.all([api.informe(), api.fuentes()])
@@ -922,6 +1029,7 @@ export function InvestigacionPanel({ onError }: { onError: (mensaje: string) => 
           [
             ["metodo", "Método"],
             ["fuentes", `Fuentes (${fuentes.length})`],
+            ["planeacion", "Planeación"],
             ["riesgos", "Riesgos"],
           ] as const
         ).map(([id, label]) => (
@@ -1064,6 +1172,45 @@ export function InvestigacionPanel({ onError }: { onError: (mensaje: string) => 
         </>
       )}
 
+      {pestana === "planeacion" && (
+        <>
+          <p className="rounded-md border border-amber-signal/30 bg-amber-signal/5 p-3 text-[11.5px] leading-relaxed text-mist-300">
+            Registro documental de consulta para el eje de planeación y gobernanza. No es una capa normativa ni asigna automáticamente permisos, restricciones o financiación a una geometría; cada acto y anexo espacial debe verificarse antes de publicarlo como determinante.
+          </p>
+          <ul className="space-y-2">
+            {PLANNING_INSTRUMENTS.map((instrument) => {
+              const tone = instrument.estado === "adoptado_publicado"
+                ? "lime"
+                : instrument.estado === "periodo_en_ejecucion"
+                  ? "teal"
+                  : instrument.estado === "historico_sustituido"
+                    ? "slate"
+                    : "amber";
+              return (
+                <li key={instrument.id} className="mv-card rounded-md border border-night-700 bg-night-950/60 p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h4 className="font-display text-[13px] font-semibold text-mist-100">{instrument.titulo}</h4>
+                      <p className="font-mono text-[10px] text-mist-500">{instrument.tipo} · {instrument.autoridad}</p>
+                    </div>
+                    <Badge texto={instrument.estadoLabel} tono={tone} />
+                  </div>
+                  <dl className="mt-2 space-y-1 text-[10.5px]">
+                    <div><dt className="inline text-mist-500">Periodo: </dt><dd className="inline text-mist-300">{instrument.periodo}</dd></div>
+                    <div><dt className="inline text-mist-500">Alcance: </dt><dd className="inline text-mist-300">{instrument.alcance}</dd></div>
+                    <div><dt className="inline text-mist-500">Fuente consultada: </dt><dd className="inline text-mist-400">{instrument.fechaFuente}</dd></div>
+                  </dl>
+                  <p className="mt-2 text-[11px] leading-relaxed text-mist-400">{instrument.nota}</p>
+                  <a href={instrument.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-[11px] text-teal-signal underline hover:text-mist-100">
+                    abrir fuente oficial ↗
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
       {pestana === "riesgos" && (
         <ul className="space-y-2">
           {r.riesgos.map((x) => (
@@ -1078,7 +1225,7 @@ export function InvestigacionPanel({ onError }: { onError: (mensaje: string) => 
           <li className="rounded-md border border-night-700 bg-night-950/60 p-3 text-[11.5px] leading-relaxed text-mist-400">
             <span className="font-display text-[12px] font-semibold text-mist-100">Atribución del visor: </span>
             los datos derivados de OpenStreetMap se usan bajo ODbL 1.0 (© colaboradores de OpenStreetMap); los datos del
-            Distrito de Medellín bajo CC BY-SA 4.0 (GeoMedellín – DAP). Las teselas base son de CARTO, OpenTopoMap y
+            Distrito de Medellín bajo CC BY-SA 4.0 (GeoMedellín – DAP). Las teselas base son de OpenStreetMap, OpenTopoMap y
             Esri con su respectivo crédito; el modelo de elevación proviene de AWS Terrain Tiles (datos abiertos).
           </li>
         </ul>

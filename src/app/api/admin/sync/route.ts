@@ -1,6 +1,7 @@
+import { denyEditing } from "@/lib/access-policy";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
+import { backfillFeatureTaxonomies } from "@/db/taxonomies";
 import { activities, features, importBatches, layers } from "@/db/schema";
 import { LAYERS } from "@/lib/catalog";
 import { geometryAnchor, readLayerFile } from "@/lib/geo";
@@ -13,7 +14,8 @@ export const dynamic = "force-dynamic";
  * Es idempotente (upsert por layer_id + source_key) y deja bitácora.
  */
 export async function POST(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   const actor = new URL(request.url).searchParams.get("actor") ?? "agente-de-datos";
   const allLayers = await db.select().from(layers);
   const bySlug = new Map(allLayers.map((row) => [row.slug, row]));
@@ -77,6 +79,8 @@ export async function POST(request: Request) {
       });
     }
   }
+
+  await backfillFeatureTaxonomies();
 
   const totalCreados = detalle.reduce((a, d) => a + d.creados, 0);
   const totalActualizados = detalle.reduce((a, d) => a + d.actualizados, 0);

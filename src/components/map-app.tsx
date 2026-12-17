@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { BASEMAPS, ESTADO_LABELS, GROUPS, MAP_BOUNDS, ROAD_CLASSES, VEREDAS_OFICIALES } from "@/lib/catalog";
+import { EDITING_ENABLED } from "@/lib/access-policy";
+import { BASEMAPS, DEFAULT_BASEMAP_ID, ESTADO_LABELS, GROUPS, MAP_BOUNDS, ROAD_CLASSES, VEREDAS_OFICIALES } from "@/lib/catalog";
+import { TAXONOMY_GROUPS, type TaxonomyProperty, type TaxonomyValues } from "@/lib/taxonomy";
 import { api, type Aporte, type Capa, type CapasGeoJSON, type GeoFeature, type Grupo, type Stats } from "@/lib/client";
 import type { FocusTarget } from "@/components/map-view";
 import {
@@ -37,7 +39,7 @@ export default function MapApp() {
   const [grupos, setGrupos] = useState<Grupo[]>(GROUPS);
   const [data, setData] = useState<CapasGeoJSON>({});
   const [visible, setVisible] = useState<string[]>([]);
-  const [basemapId, setBasemapId] = useState("claro");
+  const [basemapId, setBasemapId] = useState<string>(DEFAULT_BASEMAP_ID);
   const [hillshade, setHillshade] = useState(false);
   const [terrain3d, setTerrain3d] = useState(false);
   const [panel, setPanel] = useState<PanelId>(null);
@@ -47,6 +49,13 @@ export default function MapApp() {
   const [aportes, setAportes] = useState<Aporte[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [vereda, setVereda] = useState("todas");
+  const [taxonomyFilters, setTaxonomyFilters] = useState<TaxonomyValues>({
+    vocaciones: [],
+    productos: [],
+    modalidades: [],
+    funciones_red: [],
+  });
+  const taxonomyFiltersRef = useRef(taxonomyFilters);
   const [busqueda, setBusqueda] = useState("");
   const [resultados, setResultados] = useState<(GeoFeature & { anchor: { lon: number; lat: number } })[]>([]);
   const [pickMode, setPickMode] = useState(false);
@@ -55,6 +64,8 @@ export default function MapApp() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const firstLoad = useRef(true);
+  const actionNonce = useRef(0);
+  const nextNonce = () => ++actionNonce.current;
 
   const notify = useCallback((tipo: "ok" | "error" | "info", texto: string) => {
     setToast({ tipo, texto });
@@ -70,6 +81,7 @@ export default function MapApp() {
   }, []);
 
   const refreshAportes = useCallback(async () => {
+    if (!EDITING_ENABLED) return;
     try {
       const res = await api.aportes("pendiente");
       setAportes(res.aportes);
@@ -80,18 +92,25 @@ export default function MapApp() {
 
   const loadFeatures = useCallback(
     async (veredaFiltro: string) => {
-      const res = await api.features(veredaFiltro === "todas" ? undefined : veredaFiltro);
+      const res = await api.features({
+        vereda: veredaFiltro === "todas" ? undefined : veredaFiltro,
+        ...taxonomyFiltersRef.current,
+      });
       setData(res.capas ?? {});
     },
     [],
   );
+
+  useEffect(() => {
+    taxonomyFiltersRef.current = taxonomyFilters;
+  }, [taxonomyFilters]);
 
   const loadAll = useCallback(
     async (veredaFiltro = "todas") => {
       setCargando(true);
       setError(null);
       try {
-        const [capasRes, statsRes] = await Promise.all([api.capas(), api.stats(), api.aportes("pendiente")]);
+        const [capasRes, statsRes] = await Promise.all([api.capas(), api.stats()]);
         setCapas(capasRes.capas);
         setGrupos(capasRes.grupos);
         setStats(statsRes);
@@ -111,21 +130,20 @@ export default function MapApp() {
   );
 
   useEffect(() => {
+    // Carga inicial asíncrona: actualiza el estado al resolver las peticiones de API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadAll();
   }, [loadAll]);
 
   useEffect(() => {
     if (firstLoad.current) return;
     void loadFeatures(vereda).catch(() => notify("error", "No se pudo filtrar por vereda"));
-  }, [vereda, loadFeatures, notify]);
+  }, [vereda, taxonomyFilters, loadFeatures, notify]);
 
   /* ------------------------------------------------------------- búsqueda */
   useEffect(() => {
     const term = busqueda.trim();
-    if (term.length < 2) {
-      setResultados([]);
-      return;
-    }
+    if (term.length < 2) return;
     const timer = window.setTimeout(() => {
       api
         .buscar(term)
@@ -138,12 +156,22 @@ export default function MapApp() {
   const toggleCapa = (slug: string) =>
     setVisible((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
 
+  const toggleTaxonomyFilter = (property: TaxonomyProperty, code: string) => {
+    setTaxonomyFilters((current) => ({
+      ...current,
+      [property]: current[property].includes(code)
+        ? current[property].filter((value) => value !== code)
+        : [...current[property], code],
+    }));
+  };
+  const activeTaxonomyCount = Object.values(taxonomyFilters).reduce((total, values) => total + values.length, 0);
+
   const openFeature = (feature: GeoFeature | null) => {
     setSelected(feature);
     if (feature) {
       setPanel("detalle");
       const anchor = feature.geometry ? firstCoord(feature.geometry.coordinates) : null;
-      if (anchor) setFocus({ lon: anchor[0], lat: anchor[1], zoom: 15.8, nonce: Date.now() });
+      if (anchor) setFocus({ lon: anchor[0], lat: anchor[1], zoom: 15.8, nonce: nextNonce() });
     } else if (panel === "detalle") {
       setPanel(null);
     }
@@ -188,7 +216,10 @@ export default function MapApp() {
         <div className="relative min-w-[200px] flex-1">
           <input
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => {
+              setBusqueda(e.target.value);
+              setResultados([]);
+            }}
             placeholder="Buscar quebrada, vereda, camino, posada, escuela…"
             className="w-full rounded-md border border-night-600 bg-night-950/80 px-3 py-2 text-[13px] text-mist-100 placeholder:text-mist-500 outline-none focus:border-teal-signal/70"
           />
@@ -235,7 +266,17 @@ export default function MapApp() {
             3D
           </HeaderButton>
           <span className="mx-1 h-6 w-px bg-night-700" />
-          <HeaderButton active={panel === "aportar"} onClick={() => { setPanel("aportar"); setPickMode(true); }} accent="coral">
+          {EDITING_ENABLED && <>
+          <HeaderButton
+            active={panel === "aportar" && !selected}
+            onClick={() => {
+              setSelected(null);
+              setPicked(null);
+              setPanel("aportar");
+              setPickMode(true);
+            }}
+            accent="coral"
+          >
             + Aportar
           </HeaderButton>
           <HeaderButton active={panel === "importar"} onClick={() => setPanel("importar")}>
@@ -244,6 +285,8 @@ export default function MapApp() {
           <HeaderButton active={panel === "moderacion"} onClick={() => setPanel("moderacion")} badge={pendientes}>
             Moderación
           </HeaderButton>
+          </>}
+          <span className="text-xs text-mist-400">Consulta pública · edición cerrada</span>
           <HeaderButton active={panel === "datos"} onClick={() => setPanel("datos")}>
             Datos
           </HeaderButton>
@@ -275,6 +318,57 @@ export default function MapApp() {
               se incorporan por importación GeoJSON.
             </p>
           </div>
+
+          <section className="border-b border-night-800 px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-display text-[11px] uppercase tracking-[0.2em] text-mist-500">Explorar por ejes</p>
+              {activeTaxonomyCount > 0 && (
+                <button
+                  className="text-[10px] text-teal-signal underline"
+                  onClick={() => setTaxonomyFilters({ vocaciones: [], productos: [], modalidades: [], funciones_red: [] })}
+                >
+                  limpiar ({activeTaxonomyCount})
+                </button>
+              )}
+            </div>
+            <p className="mt-1.5 text-[10.5px] leading-snug text-mist-500">
+              Un mismo lugar puede tener varios ejes sin duplicar su geometría. Dentro de cada grupo las opciones se combinan con OR; entre grupos, con AND.
+            </p>
+            <div className="mt-2 space-y-1">
+              {TAXONOMY_GROUPS.map((group) => {
+                const selected = taxonomyFilters[group.property];
+                return (
+                  <details key={group.scheme} className="rounded-md border border-night-800 bg-night-950/40">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 text-[11.5px] text-mist-200">
+                      <span className="flex-1">{group.label}</span>
+                      {selected.length > 0 && (
+                        <span className="rounded-full bg-teal-signal/15 px-1.5 text-[9.5px] font-bold text-teal-signal">{selected.length}</span>
+                      )}
+                      <span className="text-mist-500">⌄</span>
+                    </summary>
+                    <div className="border-t border-night-800 px-2.5 py-2">
+                      <p className="mb-2 text-[10px] leading-snug text-mist-500">{group.helper}</p>
+                      <ul className="max-h-52 space-y-1 overflow-y-auto">
+                        {group.terms.map((term) => (
+                          <li key={term.code}>
+                            <label className="flex cursor-pointer items-start gap-2 rounded px-1 py-1 text-[11px] text-mist-300 hover:bg-night-800/70">
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(term.code)}
+                                onChange={() => toggleTaxonomyFilter(group.property, term.code)}
+                                className="mt-0.5 accent-teal-signal"
+                              />
+                              <span>{term.label}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          </section>
 
           <div className="px-4 py-3">
             <div className="flex items-center justify-between">
@@ -353,7 +447,7 @@ export default function MapApp() {
                           <button
                             onClick={() => {
                               if (!visible.includes(capa.slug)) toggleCapa(capa.slug);
-                              setFitLayer({ slug: capa.slug, nonce: Date.now() });
+                              setFitLayer({ slug: capa.slug, nonce: nextNonce() });
                             }}
                             className="rounded border border-night-700 px-1.5 py-0.5 text-[10px] text-mist-400 opacity-0 transition group-hover:opacity-100 hover:border-teal-signal hover:text-teal-signal"
                             title="Encuadrar capa"
@@ -368,12 +462,14 @@ export default function MapApp() {
               );
             })}
 
+            {EDITING_ENABLED && (
             <button
               onClick={() => setPanel("nueva-capa")}
               className="mt-4 w-full rounded-md border border-dashed border-night-600 px-3 py-2 text-[12px] text-mist-400 transition hover:border-amber-signal hover:text-amber-signal"
             >
               + Agregar nueva capa temática
             </button>
+            )}
           </div>
 
           <div className="mt-auto border-t border-night-800 px-4 py-3">
@@ -425,7 +521,7 @@ export default function MapApp() {
             {stats ? (
               <>
                 {" "}· <span className="text-teal-signal">{stats.resumen.verificados}</span> verificados en OSM ·{" "}
-                <span className="text-amber-signal">{pendientes}</span> aportes por moderar
+                {EDITING_ENABLED && <><span className="text-amber-signal">{pendientes}</span> aportes por moderar</>}
               </>
             ) : null}
           </div>
@@ -450,11 +546,14 @@ export default function MapApp() {
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
               {panel === "detalle" && (
                 <DetallePanel
+                  readOnly={!EDITING_ENABLED}
                   feature={selected}
                   capas={capas}
                   onClose={() => setPanel(null)}
                   onEdit={(feature) => {
                     setSelected(feature);
+                    setPicked(null);
+                    setPickMode(false);
                     setPanel("aportar");
                   }}
                   onEliminar={async (id) => {
@@ -471,8 +570,9 @@ export default function MapApp() {
                   }}
                 />
               )}
-              {panel === "aportar" && (
+              {EDITING_ENABLED && panel === "aportar" && (
                 <AportarPanel
+                  key={selected ? `feature-${selected.id}` : "new-feature"}
                   capas={capas}
                   capaInicial={selected?.properties?.layer_slug ? String(selected.properties.layer_slug) : undefined}
                   nombreInicial={selected ? String(selected.properties?.nombre ?? "") : undefined}
@@ -494,7 +594,7 @@ export default function MapApp() {
                   onError={(mensaje) => notify("error", mensaje)}
                 />
               )}
-              {panel === "importar" && (
+              {EDITING_ENABLED && panel === "importar" && (
                 <ImportarPanel
                   capas={capas}
                   onDone={async (resumen) => {
@@ -507,7 +607,7 @@ export default function MapApp() {
                   onError={(mensaje) => notify("error", mensaje)}
                 />
               )}
-              {panel === "nueva-capa" && (
+              {EDITING_ENABLED && panel === "nueva-capa" && (
                 <NuevaCapaPanel
                   grupos={grupos}
                   onDone={async () => {
@@ -518,7 +618,7 @@ export default function MapApp() {
                   onError={(mensaje) => notify("error", mensaje)}
                 />
               )}
-              {panel === "moderacion" && (
+              {EDITING_ENABLED && panel === "moderacion" && (
                 <ModeracionPanel
                   aportes={aportes}
                   onRefresh={refreshAportes}
@@ -540,13 +640,14 @@ export default function MapApp() {
                   }}
                   onVer={(aporte) => {
                     if (!aporte.anchor) return;
-                    setFocus({ lon: aporte.anchor.lon, lat: aporte.anchor.lat, zoom: 15.6, nonce: Date.now() });
+                    setFocus({ lon: aporte.anchor.lon, lat: aporte.anchor.lat, zoom: 15.6, nonce: nextNonce() });
                     if (!visible.includes(aporte.capaSlug ?? "")) toggleCapa(aporte.capaSlug ?? "");
                   }}
                 />
               )}
               {panel === "datos" && (
                 <DatosPanel
+                  readOnly={!EDITING_ENABLED}
                   stats={stats}
                   onSincronizar={async () => {
                     try {

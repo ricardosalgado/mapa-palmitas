@@ -1,4 +1,8 @@
+import type { TaxonomyValues } from "@/lib/taxonomy";
+
 export type Geometry = { type: string; coordinates: unknown };
+
+export type FeatureFilters = Partial<TaxonomyValues> & { vereda?: string };
 
 export type Grupo = { id: string; nombre: string; color: string; blurb: string };
 
@@ -46,6 +50,10 @@ export type GeoFeature = {
     via?: string;
     cuerpo_agua?: string;
     vereda_referencial?: string;
+    vocaciones?: string[];
+    productos?: string[];
+    modalidades?: string[];
+    funciones_red?: string[];
   };
   geometry: Geometry | null;
 };
@@ -118,10 +126,18 @@ async function handle<T>(response: Response): Promise<T> {
 
 export const api = {
   capas: () => fetch("/api/layers", { cache: "no-store" }).then((r) => handle<{ grupos: Grupo[]; capas: Capa[] }>(r)),
-  features: (vereda?: string) =>
-    fetch(`/api/features${vereda && vereda !== "todas" ? `?vereda=${encodeURIComponent(vereda)}` : ""}`, {
-      cache: "no-store",
-    }).then((r) => handle<{ tipo: string; capas: CapasGeoJSON; veredas?: string[] }>(r)),
+  features: (filters: FeatureFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.vereda && filters.vereda !== "todas") params.set("vereda", filters.vereda);
+    for (const key of ["vocaciones", "productos", "modalidades", "funciones_red"] as const) {
+      const values = filters[key];
+      if (values?.length) params.set(key, values.join(","));
+    }
+    const query = params.toString();
+    return fetch(`/api/features${query ? `?${query}` : ""}`, { cache: "no-store" }).then((r) =>
+      handle<{ tipo: string; capas: CapasGeoJSON; veredas?: string[] }>(r),
+    );
+  },
   buscar: (q: string) =>
     fetch(`/api/features?q=${encodeURIComponent(q)}`, { cache: "no-store" }).then((r) =>
       handle<{ resultados: (GeoFeature & { anchor: { lon: number; lat: number } })[] }>(r),

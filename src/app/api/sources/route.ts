@@ -1,13 +1,12 @@
+import { denyEditing } from "@/lib/access-policy";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { activities, sources } from "@/db/schema";
 import { fail, ok, readJson } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  await ensureSeeded();
   const tipo = new URL(request.url).searchParams.get("tipo");
   const rows = await db
     .select()
@@ -18,7 +17,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await readJson<Record<string, unknown>>(request);

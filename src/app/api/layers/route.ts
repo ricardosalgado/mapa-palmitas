@@ -1,6 +1,6 @@
+import { denyEditing } from "@/lib/access-policy";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { ensureSeeded } from "@/db/seed";
 import { activities, contributions, features, layers } from "@/db/schema";
 import { GROUPS } from "@/lib/catalog";
 import { fail, ok, readJson } from "@/lib/server-api";
@@ -8,7 +8,6 @@ import { fail, ok, readJson } from "@/lib/server-api";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  await ensureSeeded();
   const rows = await db
     .select({
       layer: layers,
@@ -39,7 +38,8 @@ export async function GET() {
 
 /** Creación de una capa nueva (tema agregable en caliente desde el visor). */
 export async function POST(request: Request) {
-  await ensureSeeded();
+  const denied = denyEditing();
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await readJson<Record<string, unknown>>(request);

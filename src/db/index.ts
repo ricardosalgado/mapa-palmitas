@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { databaseConnectionOptions } from "@/lib/db-connection";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -14,7 +15,10 @@ const globalForDb = globalThis as typeof globalThis & {
 export const pool =
   globalForDb.__arenaNextJsPostgresqlPool ??
   new Pool({
-    connectionString: databaseUrl,
+    ...databaseConnectionOptions(databaseUrl, process.env.DATABASE_CA_CERT),
+    max: 3,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
   });
 
 if (process.env.NODE_ENV !== "production") {

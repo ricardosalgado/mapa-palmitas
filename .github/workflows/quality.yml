@@ -1,0 +1,27 @@
+name: Quality checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  quality:
+    name: Quality checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:policy
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Build (compilation only; no real database or secrets)
+        run: npm run build
+        env:
+          DATABASE_URL: postgresql://build:build@192.0.2.1:5432/build_only?sslmode=verify-full
+      - run: git diff --check
