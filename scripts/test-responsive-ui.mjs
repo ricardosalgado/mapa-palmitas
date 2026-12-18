@@ -9,7 +9,7 @@ const origin = 'http://127.0.0.1:3000';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
   headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const feature = { type: 'Feature', id: 1, geometry: { type: 'Point', coordinates: [-75.6942, 6.3265] },
-  properties: { feature_id: 1, nombre: 'Objeto sintético de prueba con nombre largo', layer_slug: 'prueba', estado: 'por_verificar', vocaciones: [], productos: [], modalidades: [], funciones_red: [] }, anchor: { lon: -75.6942, lat: 6.3265 } };
+  properties: { telefono: '+57 300 000 0000', sitio_web: 'https://example.org/', direccion: 'Dirección sintética', instagram: 'javascript:alert(1)', feature_id: 1, nombre: 'Objeto sintético de prueba con nombre largo', layer_slug: 'prueba', estado: 'por_verificar', vocaciones: [], productos: [], modalidades: [], funciones_red: [] }, anchor: { lon: -75.6942, lat: 6.3265 } };
 const layer = { id: 1, slug: 'prueba', nombre: 'Capa sintética', grupo: 'territorio', color: '#f0a202', geometrias: ['Point'], orden: 1, visiblePorDefecto: true,
   estadisticas: { total: 1, verificados: 0, porVerificar: 1, aportesPendientes: 0 } };
 const stats = { resumen: { capas: 1, objetos: 1, verificados: 0, porVerificar: 1, publicados: 0, fuentes: 0, veredasOficiales: 0 }, porCapa: [], porGrupo: [], porEstado: [], porVereda: [], aportes: [], actividad: [], importaciones: [] };
@@ -63,6 +63,11 @@ try {
     await page.getByRole('textbox', { name: 'Buscar en el mapa' }).fill('Objeto');
     await page.getByRole('button', { name: /Objeto sintético de prueba/ }).click();
     await page.locator('.mv-details').waitFor();
+    const contact = page.getByRole('region', { name: 'Contacto público del lugar', exact: true });
+    assert.equal(await contact.getByRole('link', { name: '+57 300 000 0000', exact: true }).getAttribute('href'), 'tel:+573000000000');
+    assert.equal(await contact.getByRole('link', { name: 'https://example.org/', exact: true }).getAttribute('href'), 'https://example.org/');
+    assert.equal(await contact.getByText('Dirección sintética', { exact: true }).count(), 1);
+    assert.equal(await contact.locator('a[href^="javascript:"]').count(), 0);
     if (width < 1024) {
       assert.equal(await page.locator('#map-filters').isVisible(), false);
       assert.equal(await page.locator('.mv-details .mv-sheet-controls').isVisible(), true);

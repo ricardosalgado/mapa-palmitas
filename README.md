@@ -23,7 +23,7 @@ Visor cartográfico del Corregimiento 50 — San Sebastián de Palmitas, Distrit
 - Taxonomías de vocaciones, productos, modalidades y funciones de red: OR dentro de cada grupo, AND entre grupos.
 - Mapas base OSM estándar, OpenTopoMap y Esri; relieve y vista 3D opcionales. CARTO queda pausado por su aviso de API key.
 - Consulta de datos sin edición: el servidor bloquea todas las mutaciones, incluso las administrativas. No existe un interruptor para habilitar edición.
-- Metadatos públicos limitados a atributos cartográficos; no se envían contactos, identidades de aportantes ni atributos OSM anidados arbitrarios.
+- Fichas con atributos cartográficos y contactos públicos del lugar o servicio (teléfono, dirección, web y redes), con enlaces seguros. No se expone el contacto privado de quien envía una propuesta, identidades internas ni atributos OSM anidados arbitrarios.
 
 **Interfaz móvil:** paneles inferiores plegables con tirador y botones para ampliar/cerrar; el mapa conserva el ancho y su atribución. Pruebas automatizadas de distribución pasan con datos sintéticos; falta aceptación en Android real y teclado virtual.
 

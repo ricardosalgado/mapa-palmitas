@@ -6,10 +6,18 @@ El propietario solicita preparar el lanzamiento y resolver paneles móviles; con
 
 Inspección puntual, sin secretos: solo existe Supabase staging `zxteiygwyzbywxurnmbz`, saludable; Vercel `mapa-palmitas` tiene DATABASE_URL y DATABASE_CA_CERT en Preview, no Production. Dominio asignado y verificado: `mapa-palmitas.vercel.app`. SSO actual: `all_except_custom_domains`; no desactivar globalmente sin mantener Preview protegida. El conector disponible no permite ajustar Deployment Protection ni gestionar backups/restores.
 
-## Decisiones necesarias del propietario
+## Decisión del propietario y acción inmediata
 
-1. **Base separada:** crear un proyecto Supabase de producción, por ejemplo `mapa-palmitas-prod`, sin transformar staging. Confirmar plan/presupuesto en el dashboard antes de crear. Alternativas: gratuito con respaldo externo manual y aceptación explícita de limitaciones, o plan con respaldo automatizado verificado y coste aprobado. No prometer backups, retención, recuperación puntual o SLA sin comprobar el plan real.
-2. **Datos iniciales:** autorizar copiar solo las tablas de consulta desde staging (layers, features, sources, taxonomy_terms, feature_taxonomies) con identificadores y relaciones intactos. Excluir aportes, contactos privados, actividades e importaciones. La nueva tabla contributions puede quedar vacía porque las consultas actuales agregan sus estados. Ningún seed/backfill debe sustituir esa copia ni alterar staging.
+El propietario elige opción gratuita y autoriza avanzar hacia publicación. Los teléfonos, direcciones y enlaces de lugares/servicios de fuentes públicas son parte del propósito del mapa; no se duplicará la base para redacciones. Separar staging de producción es una protección operacional, no una segunda aplicación ni un filtro editorial.
+
+**Acción inmediata del propietario:** crear `mapa-palmitas-prod` en la misma organización, región us-east-2, solo si el dashboard confirma plan gratuito/sin cobros. Generar/guardar contraseña en gestor privado. El conector create_project exige db_pass como argumento, sin canal secreto separado: no pasar esa contraseña por el chat. Confirmar únicamente nombre/ref. Si hay límite o cobro, detenerse; no cambiar a Pro ni crear otra organización para eludir restricciones.
+
+No hacen falta permisos ampliados para esta fase. Tras crear el proyecto se puede revisar/provisionar por conector. El secreto del reader se configura privadamente en el dashboard; no usar postgres como usuario runtime ni copiar DATABASE_URL de staging.
+
+## Parámetros de la opción gratuita
+
+1. **Base separada:** nuevo proyecto gratuito de producción, sin transformar staging. No se contrata Pro ni branching de pago. Respaldo externo manual; verificar límites y posibles pausas en el dashboard. No prometer backups automáticos, retención del proveedor, recuperación puntual o SLA.
+2. **Datos iniciales:** El alcance de carga propuesto es copiar las tablas de consulta desde staging (layers, features, sources, taxonomy_terms, feature_taxonomies) con identificadores y relaciones intactos. Preservar teléfonos, direcciones y enlaces públicos de features. Excluir aportes de demostración/pendientes, el contacto privado de sus autores, actividades e importaciones. La nueva tabla contributions puede quedar vacía porque las consultas actuales agregan sus estados. Ningún seed/backfill debe sustituir esa copia ni alterar staging.
 3. **Recuperación:** responsable, ubicación privada del respaldo, frecuencia y retención. Propuesta inicial a aprobar: copia cifrada antes de cada actualización, conservación de las últimas 7 copias y recuperación ensayada en una base desechable; esto no es una política ya operativa. No guardar dumps en Git/Drive público ni enviarlos al chat.
 4. **URL:** usar inicialmente el dominio Vercel ya asignado, sin comprar dominio; un dominio propio es opcional.
 
@@ -28,7 +36,7 @@ Inspección puntual, sin secretos: solo existe Supabase staging `zxteiygwyzbywxu
 
 - [ ] Desplegar explícitamente el commit integrado a Production; no activar autodeploy por accidente. Comprobar SHA, runtime Node 22.x según package.json (dashboard reportó 26.x; los anteriores builds usaron 22.x) y entorno de conexión.
 - [ ] Ajustar Deployment Protection en dashboard: dominio público de Production sin login; Preview sigue protegida. No abrir el staging al público.
-- [ ] Prueba en incógnito sin sesión Vercel: dominio asignado → HTTP 200; health `{"ok":true}`; capas/features/fuentes responden correctamente. Verificar ausencia de contactos/atributos excluidos y de errores SQL crudos.
+- [ ] Prueba en incógnito sin sesión Vercel: dominio asignado → HTTP 200; health `{"ok":true}`; capas/features/fuentes responden correctamente. Verificar contactos públicos útiles y ausencia de contactos privados de aportantes/atributos excluidos y de errores SQL crudos.
 - [ ] Ejecutar pruebas de negación HTTP contra dominio final (solo solicitudes prohibidas de prueba, sin datos), además de confirmar que no se ejecutan consultas mutadoras.
 - [ ] QA Android real + escritorio: mapa base/cambio, filtros, capas, ficha, arrastre/botones, orientación, teclado virtual, atribución, worker, clic vacío y geometrías de referencia.
 - [ ] Revisar límites de proveedor de teselas, DB y Vercel para el público esperado. OSM no tiene SLA; nada de scraping/offline masivo.

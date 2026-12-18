@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { PUBLIC_CONTACT_FIELDS, publicContactHref } from "@/lib/public-feature-properties";
 import { ESTADO_LABELS, PLANNING_INSTRUMENTS } from "@/lib/catalog";
 import { normalizeTaxonomyValues, TAXONOMY_GROUPS, type TaxonomyProperty, type TaxonomyValues } from "@/lib/taxonomy";
 import { api, type Aporte, type Capa, type Fuente, type GeoFeature, type Grupo, type Stats } from "@/lib/client";
@@ -87,6 +88,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 /* --------------------------------------------------------------- ficha objeto */
 
 const IGNORED_PROPS = new Set([
+  ...Object.keys(PUBLIC_CONTACT_FIELDS),
   "__feature",
   "layer_slug",
   "layer_nombre",
@@ -139,6 +141,11 @@ export function DetallePanel({
   const props = feature.properties ?? {};
   const capa = capas.find((c) => c.slug === props.layer_slug);
   const extras = Object.entries(props).filter(([k, v]) => !IGNORED_PROPS.has(k) && v !== null && v !== "");
+  const contacts = Object.entries(PUBLIC_CONTACT_FIELDS).flatMap(([key, label]) => {
+    const value = props[key];
+    return typeof value === "string" && value.trim() ? [{ key, label, value, href: publicContactHref(key, value) }] : [];
+  });
+  const sourceHref = typeof props.fuente_url === "string" ? publicContactHref("fuente_url", props.fuente_url) : null;
   const estado = String(props.estado ?? "publicado");
   const taxonomies = normalizeTaxonomyValues(props);
   const taxonomyGroups = TAXONOMY_GROUPS.filter((group) => taxonomies[group.property].length > 0);
@@ -191,6 +198,19 @@ export function DetallePanel({
         <Info label="Tipo geometría" value={feature.geometry?.type ?? "—"} />
       </dl>
 
+      {contacts.length > 0 && <section aria-label="Contacto público del lugar">
+        <SectionTitle>Contacto público del lugar</SectionTitle>
+        <dl className="space-y-2 rounded-md border border-night-800 bg-night-950/40 p-3 text-[12px]">
+          {contacts.map(({ key, label, value, href }) => <div key={key}>
+            <dt className="text-mist-500">{label}</dt>
+            <dd className="break-words text-mist-200">{href ? <a href={href}
+              target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer"
+              className="inline-block py-1 text-teal-signal underline">{value}</a> : value}</dd>
+          </div>)}
+        </dl>
+        <p className="mt-2 text-[11px] text-mist-500">Datos de contacto del lugar o servicio, según su fuente. Su disponibilidad puede cambiar.</p>
+      </section>}
+
       {extras.length > 0 && (
         <>
           <SectionTitle>Atributos</SectionTitle>
@@ -207,9 +227,9 @@ export function DetallePanel({
 
       <SectionTitle>Procedencia</SectionTitle>
       <p className="text-[11.5px] leading-relaxed text-mist-400">{String(props.fuente ?? "—")}</p>
-      {props.fuente_url ? (
+      {sourceHref ? (
         <a
-          href={String(props.fuente_url)}
+          href={sourceHref}
           target="_blank"
           rel="noreferrer"
           className="inline-block text-[11.5px] text-teal-signal underline hover:text-mist-100"

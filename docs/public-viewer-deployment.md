@@ -1,5 +1,12 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Owner selects free launch and public place contacts — 2026-12-17
+
+Owner explicitly chooses free option and asks to proceed to public launch; do not request the same launch approval again. Public place/service phones, addresses and web/social channels are intentional useful content, not a reason to duplicate/redact data. Serializer/UI now support canonical public contacts (including explicit known OSM tag projection) and safe links. Private proposal-author contacts, internal identities, arbitrary nested tags remain private. Source data unchanged, no blanket claim that public sourcing equals individual consent/legal certification. Future voluntary community contact publication is product direction, not an implemented consent/grant workflow.
+
+Rechecked connectors: still only staging; no Production DB env. Immediate owner action is create mapa-palmitas-prod in same organization/us-east-2 on free plan ONLY, password generated/stored privately in dashboard (connector has no secret bootstrap input). Stop if quota/cost; no bypass. Then confirm name/ref only so provisioning/copy can continue without chat credentials. Separate DB is operational isolation, not a second app or redaction requirement. No new DB, secret, data or Production deploy performed at this point. See launch checklist.
+
+
 ## Launch preparation and responsive sheets — 2026-12-17
 
 Owner reports main protection configured and asks to prepare public launch plus mobile panels. Implemented mobile single active bottom sheet (<1024px), snap handle, button alternatives, Escape/focus restoration, full-width map with reserved sheet space and ResizeObserver. Desktop retained. Browser regression with synthetic APIs and ALL external tiles/DEM/fonts blocked covers 360/390/412/768 portrait, 844 landscape and 1440 desktop; no real-device/DB E2E claimed. See scripts/test-responsive-ui.mjs and docs/public-launch-checklist.md.
