@@ -12,7 +12,7 @@ Visor cartográfico del Corregimiento 50 — San Sebastián de Palmitas, Distrit
 | Próximas mejoras y criterios de aceptación | [Backlog](docs/product-backlog.md) |
 | Colaborar o reportar un problema | [Guía de contribución](CONTRIBUTING.md) |
 | Arquitectura, fuentes y límites | [Modelo relacional](docs/arquitectura-relacional-ejes.md) · [Fuentes e investigación](docs/source-catalog-and-research.md) |
-| Preparar la publicación pública | [Checklist y decisiones de producción](docs/public-launch-checklist.md) |
+| Preparar la publicación pública | [Checklist](docs/public-launch-checklist.md) · [Carga y configuración privada de producción](docs/production-bootstrap.md) |
 | Despliegue, acceso y operación | [Guía técnica de despliegue](docs/public-viewer-deployment.md) |
 | Continuar una sesión técnica | [Contexto para agentes](docs/agent-context.md) · [AGENTS.md](AGENTS.md) |
 

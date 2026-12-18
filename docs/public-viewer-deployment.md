@@ -1,5 +1,14 @@
 # Public viewer and deployment handoff — 2026-12-17
 
+## Production provisioned; private data transfer pending — 2026-12-17
+
+Owner confirms PR #2 merged (verified merge 0320c656a91721274bde83a7be46d96ec6476cf8) and supplies new prod ref tmwrangjwjoyreuevmfq. get_project confirms healthy PG17.12, same org, actual region us-west-2 (NOT staging us-east-2). Preflight public empty / reader absent. Applied initial versioned app schema through create_migration (list_migrations later confirmed version 20261218003843), then production-only reader/RLS SQL recorded in supabase/operations/20261217_production_viewer_permissions.sql. Catalog audit: eight tables RLS=true, anon/authenticated SELECT=false, reader SELECT on five + contributions(layer_id,estado) only, no INSERT/elevation/bypass, password unset. Eight target tables remain empty. Staging was queried only for counts: 14 layers, 699 features, 25 sources, 26 terms, 2209 assignments.
+
+No production URI/password accessed; no transfer, Production deployment or public opening yet. Owner-local encrypted export/check/apply procedure added as scripts/bootstrap-production.mjs; see docs/production-bootstrap.md for exact private configuration and next steps (reader password, Vercel Sensitive Production URL/CA). TLS remains strict. 24 unit/policy tests pass; synthetic disposable PGlite rehearsal passed with DDL/FKs, exact-row hash checks, rollback, commit, sequence and occupied-target refusal. NOT actual remote-data/login/restore validation. Keep snapshot/key/URI outside Git/chat. Need user-local data operation because source/target credentials are private, not extra general permissions.
+
+Owner screenshots show restrict updates plus Always allow bypasses (admin, Vercel, Arena) and status checks disabled. Recommend no restrict-updates bottleneck; require Quality checks + PR, protect deletion/force pushes, Vercel needs no bypass. No GitHub rules changed by agent and no admin bypass requested.
+
+
 ## Owner selects free launch and public place contacts — 2026-12-17
 
 Owner explicitly chooses free option and asks to proceed to public launch; do not request the same launch approval again. Public place/service phones, addresses and web/social channels are intentional useful content, not a reason to duplicate/redact data. Serializer/UI now support canonical public contacts (including explicit known OSM tag projection) and safe links. Private proposal-author contacts, internal identities, arbitrary nested tags remain private. Source data unchanged, no blanket claim that public sourcing equals individual consent/legal certification. Future voluntary community contact publication is product direction, not an implemented consent/grant workflow.

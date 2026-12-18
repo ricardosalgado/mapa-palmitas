@@ -4,13 +4,13 @@
 
 El propietario solicita preparar el lanzamiento y resolver paneles móviles; confirma que protegió main. Textos vigentes aprobados. **Sitio aún no publicado al público en esta etapa.** No confundir permiso para preparar el lanzamiento con disponibilidad comprobada.
 
-Inspección puntual, sin secretos: solo existe Supabase staging `zxteiygwyzbywxurnmbz`, saludable; Vercel `mapa-palmitas` tiene DATABASE_URL y DATABASE_CA_CERT en Preview, no Production. Dominio asignado y verificado: `mapa-palmitas.vercel.app`. SSO actual: `all_except_custom_domains`; no desactivar globalmente sin mantener Preview protegida. El conector disponible no permite ajustar Deployment Protection ni gestionar backups/restores.
+Estado inicial histórico: solo existía Supabase staging `zxteiygwyzbywxurnmbz`. Actualización: producción `tmwrangjwjoyreuevmfq` creada por el propietario en us-west-2, saludable, esquema y reader sin contraseña preparados; ocho tablas aún vacías. Ver [carga privada de producción](production-bootstrap.md). Vercel `mapa-palmitas` tiene DATABASE_URL y DATABASE_CA_CERT en Preview, no Production. Dominio asignado y verificado: `mapa-palmitas.vercel.app`. SSO actual: `all_except_custom_domains`; no desactivar globalmente sin mantener Preview protegida. El conector disponible no permite ajustar Deployment Protection ni gestionar backups/restores.
 
 ## Decisión del propietario y acción inmediata
 
 El propietario elige opción gratuita y autoriza avanzar hacia publicación. Los teléfonos, direcciones y enlaces de lugares/servicios de fuentes públicas son parte del propósito del mapa; no se duplicará la base para redacciones. Separar staging de producción es una protección operacional, no una segunda aplicación ni un filtro editorial.
 
-**Acción inmediata del propietario:** crear `mapa-palmitas-prod` en la misma organización, región us-east-2, solo si el dashboard confirma plan gratuito/sin cobros. Generar/guardar contraseña en gestor privado. El conector create_project exige db_pass como argumento, sin canal secreto separado: no pasar esa contraseña por el chat. Confirmar únicamente nombre/ref. Si hay límite o cobro, detenerse; no cambiar a Pro ni crear otra organización para eludir restricciones.
+**Creación completada por el propietario:** `mapa-palmitas-prod` en la misma organización, región real us-west-2. No se ha contratado plan/capacidad adicional por el agente. La siguiente acción es ejecutar la carga local cifrada y configurar el reader/Production siguiendo `production-bootstrap.md`, sin compartir credenciales.
 
 No hacen falta permisos ampliados para esta fase. Tras crear el proyecto se puede revisar/provisionar por conector. El secreto del reader se configura privadamente en el dashboard; no usar postgres como usuario runtime ni copiar DATABASE_URL de staging.
 
@@ -23,10 +23,10 @@ No hacen falta permisos ampliados para esta fase. Tras crear el proyecto se pued
 
 ## Preparación técnica (después de decidir)
 
-- [ ] Crear base nueva por dashboard con contraseña generada/guardada en gestor privado; nunca pegarla en chat.
-- [ ] Revisar/aplicar SQL versionada a base NUEVA; no reproducir sin revisión operaciones marcadas ya aplicadas a staging.
+- [x] Base nueva creada por el propietario; contraseña no compartida por chat.
+- [x] Esquema inicial aplicado a producción vacía y privilegios/RLS auditados, sin reproducir la operación de staging.
 - [ ] Revisar/exportar en privado el subconjunto de consulta y cargarlo en nueva base con un procedimiento transaccional probado. Mantener IDs/FKs y secuencias correctos. No copiar roles de postgres ni permisos amplios.
-- [ ] Crear reader de producción con mínimo privilegio, SELECT solo necesario y TLS estricto; revisar exposición Data API/RLS/roles anon/authenticated. Edición de app permanece incondicionalmente bloqueada.
+- [x] Reader de producción creado sin contraseña, mínimo privilegio y RLS; anon/authenticated sin lectura, sin permiso de lectura del contacto de aportes. Login/TLS runtime pendientes de configuración privada.
 - [ ] Verificar conteos por tabla/capa/estado y relaciones frente a snapshot aprobado. No equivaler conteos a revisión de privacidad.
 - [ ] Ejecutar respaldo y restaurarlo en base desechable; registrar fecha, alcance, resultado y responsable sin secretos.
 - [ ] Propietario configura DATABASE_URL del reader y CA oficial como Sensitive, Production ONLY, en el MISMO proyecto Vercel. Preview conserva staging. No copiar secretos Preview a Production.
