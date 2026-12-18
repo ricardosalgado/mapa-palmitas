@@ -2,6 +2,12 @@
 
 Los hitos siguientes describen cambios de código y evidencia, no releases estables ni despliegues públicos. Los commits y el [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) conservan el proceso completo.
 
+## En preparación — Base de producción y carga privada
+
+- Propietario fusiona PR #2 y crea mapa-palmitas-prod (us-west-2). Esquema inicial, reader mínimo sin contraseña y RLS preparados; tablas todavía vacías. Staging sin cambios.
+- Procedimiento local cifrado para exportar cinco tablas de inventario, ensayar con rollback y aplicar solo sobre destino vacío; verifica identidades de proyecto, IDs/huellas y secuencias. No se copian aportes privados ni se pasan secretos por chat.
+- 24 pruebas de unidad/política y ensayo en PostgreSQL embebido desechable pasan. No confundir con transferencia o conexión de producción completadas.
+
 ## En preparación — Contactos públicos y opción gratuita
 
 - Propietario elige lanzamiento gratuito y aclara que los contactos de lugares/servicios son contenido útil del mapa. Se publican teléfono, dirección, web y redes mediante campos explícitos, con enlaces seguros; contacto privado del autor de un aporte permanece cerrado.
