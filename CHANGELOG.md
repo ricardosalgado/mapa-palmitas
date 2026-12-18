@@ -2,6 +2,18 @@
 
 Los hitos siguientes describen cambios de código y evidencia, no releases estables ni despliegues públicos. Los commits y el [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) conservan el proceso completo.
 
+## En preparación — Contactos públicos y opción gratuita
+
+- Propietario elige lanzamiento gratuito y aclara que los contactos de lugares/servicios son contenido útil del mapa. Se publican teléfono, dirección, web y redes mediante campos explícitos, con enlaces seguros; contacto privado del autor de un aporte permanece cerrado.
+- Separar base de staging/producción es solo aislamiento operacional. No se borran contactos ni se mantiene una segunda aplicación.
+- Creación inicial de proyecto gratuito requiere acción privada del propietario para no pasar contraseña por chat. Lanzamiento autorizado, pero aún no ejecutado.
+
+## En preparación — Paneles móviles y lanzamiento público
+
+- Panel único inferior en pantallas estrechas con alturas plegada/parcial/ampliada, arrastre, botones y Escape; mapa a ancho completo y atribución no cubierta. Escritorio mantiene paneles laterales.
+- ResizeObserver para reajustar MapLibre; prueba de navegador en seis tamaños con APIs sintéticas, sin acceder a proveedores de teselas ni DB real.
+- Checklist de producción separada, credenciales por entorno, respaldo/restauración y acceso anónimo final. Sin recursos nuevos ni despliegue público todavía.
+
 ## 2026-12-17 — Consolidación del piloto para main
 
 - Propietario aprueba los textos actuales y autoriza integrar el trabajo avanzado a `main` mediante PR.

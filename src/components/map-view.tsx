@@ -277,6 +277,8 @@ export default function MapView(props: Props) {
       ],
       attributionControl: { compact: true },
     });
+    const resizeObserver = new ResizeObserver(() => map.resize());
+    if (containerRef.current) resizeObserver.observe(containerRef.current);
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.on("load", () => setMapReady(true));
@@ -324,6 +326,7 @@ export default function MapView(props: Props) {
     });
     mapRef.current = map;
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -530,7 +533,7 @@ export default function MapView(props: Props) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-night-950">
       <div ref={containerRef} className="h-full w-full" />
-      <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-lg border border-night-700/80 bg-night-950/85 px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-mist-400 backdrop-blur">
+      <div className="mv-map-coordinates pointer-events-none absolute left-3 top-3 flex flex-col gap-1 rounded-lg border border-night-700/80 bg-night-950/85 px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-mist-400 backdrop-blur">
         <span>
           {cursor ? `${cursor[1].toFixed(5)}° N · ${Math.abs(cursor[0]).toFixed(5)}° O` : "—"}
         </span>

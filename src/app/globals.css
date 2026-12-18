@@ -174,3 +174,55 @@ body {
 .mv-brand {
   box-shadow: inset 0 0 22px rgba(240, 162, 2, 0.12);
 }
+
+/* One responsive app: desktop sidebars, mobile non-modal bottom sheets.
+   Reserve sheet height in the map itself so attribution is never behind it. */
+.mv-app { height: 100vh; height: 100dvh; overflow: hidden; }
+.mv-map-body { position: relative; isolation: isolate; }
+.mv-mobile-layers, .mv-sheet-controls { display: none; }
+.mv-sheet-content { overscroll-behavior: contain; overflow-wrap: anywhere; }
+.mv-sheet-content select { max-width: 100%; }
+.mv-app button:focus-visible, .mv-app select:focus-visible, .mv-app input:focus-visible {
+  outline: 2px solid #56cfe1; outline-offset: 2px;
+}
+@media (max-width: 1023px) {
+  .mv-app-header { gap: 6px; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); }
+  .mv-app-header > div:first-child { width: 100%; }
+  .mv-app-header .mv-brand { width: 28px; height: 28px; }
+  .mv-app-header h1 { font-size: 12px; }
+  .mv-app-header p { display: none; }
+  .mv-search { width: 100%; min-width: 0; flex-basis: 100%; }
+  .mv-search input { min-height: 44px; font-size: 16px; }
+  .mv-header-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; min-width: 0; gap: 4px; }
+  .mv-header-tools > select { grid-column: span 2; min-width: 0; width: 100%; min-height: 44px; }
+  .mv-header-tools > button:nth-last-child(-n+2) { grid-column: span 3; }
+  .mv-header-tools > span { display: none; }
+  .mv-header-tools button { min-height: 44px; padding: 5px 8px; font-size: 11px; }
+  .mv-mobile-layers { grid-column: span 2; display: block; border: 1px solid #56cfe1; border-radius: 6px; color: #56cfe1; }
+  .mv-map-body { display: block; }
+  .mv-map-main { width: 100%; height: calc(100% - var(--sheet-height)); }
+  .mv-sheet { position: absolute; inset: auto 0 0; width: 100%; height: var(--sheet-height);
+    border: 1px solid var(--color-night-600); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 22px #0005; padding-bottom: env(safe-area-inset-bottom); }
+  .mv-filters[data-open="false"] { display: none; }
+  .mv-desktop-panel-heading { display: none; }
+  .mv-sheet-controls { display: block; flex-shrink: 0; }
+  .mv-sheet-handle { height: 20px; display: grid; place-items: center; touch-action: none; cursor: ns-resize; }
+  .mv-sheet-handle span { width: 44px; height: 4px; border-radius: 4px; background: #8296a3; }
+  .mv-sheet-toolbar { display: flex; align-items: center; gap: 4px; padding: 0 8px 4px; }
+  .mv-sheet-toolbar h2 { min-width: 0; flex: 1; font-size: 12px; font-weight: 700; line-height: 1.2; }
+  .mv-sheet-toolbar button { flex-shrink: 0; min-height: 44px; padding: 4px 7px; border: 1px solid #263744;
+    border-radius: 6px; font-size: 11px; }
+  .mv-sheet-content button, .mv-sheet-content summary, .mv-sheet-content select { min-height: 44px; }
+  [data-sheet="collapsed"] .mv-sheet-content { display: none; }
+  .mv-map-stats { display: none; }
+  .mv-map-coordinates { display: none; }
+  .maplibregl-ctrl-attrib { max-width: calc(100vw - 60px); }
+  .mv-search ul { max-height: 38dvh; z-index: 40; }
+}
+@media (max-width: 1023px) and (max-height: 500px) {
+  .mv-app-header > div:first-child { display: none; }
+  .mv-search { flex-basis: 35%; width: 35%; }
+  .mv-header-tools { display: flex; flex: 1; width: auto; flex-wrap: wrap; }
+  .mv-header-tools > select { width: 120px; }
+}

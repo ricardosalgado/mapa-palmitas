@@ -4,11 +4,13 @@
 
 Owner reports the e4759c6 protected Preview now responds OK and works in a desktop browser after configuring the official Supabase database CA. This is owner-reported manual validation, not agent browser E2E. The Android Chrome screenshot shows thematic layers loaded but the map is squeezed between persistent side panels. It does not by itself validate all interaction acceptance tests.
 
-## P1 — Mobile map-first layout (recorded, NOT implemented)
+## P1 — Mobile map-first layout (implemented, real-device acceptance pending)
 
 **Owner direction:** floating/collapsible panels with a draggable expansion pattern, similar to a map bottom sheet. Keep one responsive application, not a separate mobile version.
 
-Acceptance for a future iteration:
+Implemented with non-modal bottom sheets below 1024px; desktop sidebars remain. Buttons and handle snap between collapsed/partial/expanded states; only filters OR information is shown. Map height reserves sheet space rather than obscuring attribution. Dedicated ResizeObserver maintains the canvas. Keyboard Escape closes and returns focus. Browser layout regression uses synthetic API data and blocks ALL external tile/DEM/font requests; this is not live cartography/DB validation.
+
+Acceptance criteria (real Android/virtual-keyboard QA still pending):
 
 - At widths 360, 390, 412 and 768 CSS pixels, the map fills the available viewport and no persistent sidebars squeeze it into a strip or cause horizontal scrolling.
 - Filters/layer browser and feature detail use one active mobile sheet at a time, with collapsed, partial and expanded states. A dedicated handle changes height without accidentally panning the map.
@@ -29,7 +31,7 @@ Official OSM raster tile policy checked narrowly on 2026-12-17: https://operatio
 
 Read-only metadata inventory found 699 features, 14 layers, 25 sources. States: 686 verificado_osm, 6 publicado, 7 por_verificar (uncertainty must remain visible). Eight features have a top-level telefono property; raw nested etiquetas_osm occurs in 686. No contact values were requested or copied into logs/docs.
 
-Public serialization now allowlists scalar cartographic attributes; it does not send contacts, addresses, author/enrichment identities, arbitrary nested OSM tags or unknown import fields. Normalized taxonomy arrays and canonical descriptions/source attribution remain. Raw DB detail and contribution payload endpoints were already blocked/removed. Stored data is unchanged. Free-text descriptions/names/source URLs still need an editorial privacy/content review before broad public launch; an allowlist is not a guarantee that all authored text is safe.
+Owner-approved publication policy now includes scalar place/service contact channels: phone/address/house number, website, public email and social links. Known OSM contact tags are explicitly projected; private contribution-author contacts/identities, arbitrary nested tags and unknown fields remain excluded. This supersedes the earlier blanket contact exclusion, without changing stored data. Web links allow HTTP(S) only; phone/mail/WhatsApp links have constrained formats. The production DB is separated for operational stability, NOT for contact redaction. Normalized taxonomy arrays and canonical descriptions/source attribution remain. Raw DB detail and contribution payload endpoints were already blocked/removed. Stored data is unchanged. Free-text descriptions/names/source URLs still need an editorial privacy/content review before broad public launch; an allowlist is not a guarantee that all authored text is safe.
 
 ## Remaining release gates
 

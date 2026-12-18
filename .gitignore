@@ -19,3 +19,6 @@
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Temporary browser tooling and local QA output
+/.cache/
