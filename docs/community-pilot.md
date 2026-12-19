@@ -5,7 +5,7 @@
 
 ## Cómo participar
 
-Abrir [Mapa vivo](https://mapa-palmitas.vercel.app), explorar un lugar y usar **Participar** para contactar a Ricardo por correo o WhatsApp. No hace falta una cuenta de GitHub. La edición directa está cerrada; las propuestas se revisan antes de incorporarlas.
+Abrir [Mapa vivo](https://mapa-palmitas.vercel.app), explorar un lugar y usar **Información → Participar** para contactar a Ricardo por correo o WhatsApp. No hace falta una cuenta de GitHub. La edición directa está cerrada; las propuestas se revisan antes de incorporarlas.
 
 ## Conversación breve
 
@@ -14,7 +14,7 @@ Abrir [Mapa vivo](https://mapa-palmitas.vercel.app), explorar un lugar y usar **
 3. ¿Cuál es la fuente y qué tan segura es la ubicación?
 4. Acordemos el siguiente paso y, si lo deseas, cómo darte respuesta.
 
-Para seguimiento: ricardosalgadocadena@gmail.com o WhatsApp +57 300 871 1507. En el visor estos canales se encuentran en **Participar**. Los mensajes se gestionan fuera de la aplicación; no existe todavía un formulario que los almacene.
+Para seguimiento: ricardosalgadocadena@gmail.com o WhatsApp +57 300 871 1507. En el visor estos canales se encuentran en **Información → Participar**. Los mensajes se gestionan fuera de la aplicación; no existe todavía un formulario que los almacene.
 
 ## Apunte mínimo para Ricardo
 

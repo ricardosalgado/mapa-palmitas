@@ -69,3 +69,9 @@ Owner confirms actual Android test of deployed contact entry. New local UI group
 ## Persistent human-review preview
 
 Owner requires proactive working preview after visual changes and asks that it remain running for human review (previous test server was stopped too early). Added scripts/preview-local.mjs: port 3000 exposes current built UI with synthetic API responses, fixed internal Next renderer on 3101, no real DB or production forwarding, all writes denied. Visible PREVIEW · DATOS DEMO badge. Real browser checks at 390 and 1440 with no API mocking confirm three information tabs, research content and owner contact links load without React errors; external tiles blocked only in automated browser QA. Review process intentionally left running; do not stop at end of turn. No Vercel deployment or DB changes in this follow-up.
+
+## Información published; next implementation slice
+
+PR #6 merged normally after CI 50551242902 passed; main CI 50551336753 passed. Deployed exact SHA 4352d6b4f0bf4f508d8d87d158c8781b55ff77ae to Production dpl_BPfTvLtEYTCJq4UQq9mpUnjK5UBq READY/PROMOTED. Post-deploy public health OK and page 699 features/14 layers. This supersedes previous pending-publication notes for Información. Arena demo preview intentionally kept alive for review.
+
+Next local slice: community-grant-policy.ts with five unit tests (37 total passing), typecheck/lint passed with known font warning. Pure trusted-record pre-check only; no authentication, token processing, SQL, concurrent consumption or routes. Not part of the deployed SHA. No DB, Auth config, runtime permissions or secrets changed. Follow-up review must not describe this as online intake enabled.

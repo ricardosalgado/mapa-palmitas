@@ -10,7 +10,7 @@ Consulta pública sin crear cuenta, desde celular o computador. Encuentra lugare
 
 Las solicitudes de colaboración y corrección parten del **mapa vivo en Vercel**, no de GitHub. **Ricardo Salgado** es el administrador inicial y facilitador. El seguimiento se realiza por correo o WhatsApp; también habrá encuentros ocasionales en campo, sin fecha ni lugar fijos.
 
-Abre **Participar** dentro del mapa para acceder al correo y WhatsApp de Ricardo. Las propuestas se revisan antes de incorporarlas: por ahora no hay formulario de envío ni edición directa habilitada.
+Abre **Información → Participar** dentro del mapa para acceder al correo y WhatsApp de Ricardo. Las propuestas se revisan antes de incorporarlas: por ahora no hay formulario de envío ni edición directa habilitada.
 
 ## Hitos y próximos pasos
 

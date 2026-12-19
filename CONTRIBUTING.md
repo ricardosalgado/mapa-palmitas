@@ -1,6 +1,6 @@
 # Participar en Mapa Palmitas
 
-Para proponer lugares, correcciones o colaboraciones, entra al [Mapa vivo](https://mapa-palmitas.vercel.app) y abre **Participar**. Ricardo Salgado es el administrador inicial y facilitador; revisa las propuestas y coordina el seguimiento por correo o WhatsApp desde el mapa.
+Para proponer lugares, correcciones o colaboraciones, entra al [Mapa vivo](https://mapa-palmitas.vercel.app) y abre **Información → Participar**. Ricardo Salgado es el administrador inicial y facilitador; revisa las propuestas y coordina el seguimiento por correo o WhatsApp desde el mapa.
 
 No necesitas GitHub. Las propuestas no se publican automáticamente y la edición directa aún no está habilitada.
 
