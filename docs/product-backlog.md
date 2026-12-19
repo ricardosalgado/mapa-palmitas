@@ -6,7 +6,7 @@ Visor público operativo; aceptación general del propietario en escritorio y An
 
 ## P0 — Consolidar operación (siguiente hito recomendado)
 
-- Completar pruebas HTTP negativas en dominio final, con solicitudes vacías y revisión previa de que el bloqueo ocurre antes de cualquier escritura. Evidencia: método/ruta/código esperado 403, sin payloads privados. El script actual es solo local; no redirigirlo a producción sin revisión.
+- Completar pruebas HTTP negativas en dominio final, con solicitudes vacías y revisión previa de que el bloqueo ocurre antes de cualquier escritura. Evidencia: método/ruta/código esperado 403, sin payloads privados. El verificador check-public-release.mjs está revisado y requiere confirmación explícita para el dominio final; su ejecución remota sigue pendiente.
 - Definir responsable, almacenamiento privado, frecuencia y retención de respaldos; ensayar recuperación en base desechable. Aceptación: procedimiento reproducible, conteos/relaciones verificados y tiempos registrados; no tocar staging ni prometer recuperación completa por tener un snapshot parcial.
 - Checklist de release y observación de health/errores/consumo gratuito. Revisar dependencias moderadas/deprecadas por separado, sin upgrades forzados; validar compatibilidad y CI.
 - Decisiones del propietario: licencia del código y política de tags/releases. No requieren duplicar app ni datos.
@@ -41,3 +41,7 @@ La [guía comunitaria](community-pilot.md) permite iniciar sesiones de exploraci
 ## Decisiones confirmadas para comunidad
 
 Ricardo Salgado es administrador inicial y facilitador. Encuentros ocasionales en campo, sin fecha/lugar fijos. Solicitudes desde el mapa en Vercel mediante Participar; seguimiento por sus canales publicados. GitHub no es canal comunitario ni convocatoria de mantenedores. La primera versión del panel abre correo/WhatsApp externos, no almacena aportes. Captura dentro del mapa e invitaciones temporales siguen como fase posterior.
+
+## Avance actual de participación autorizada
+
+Primera política pura de invitaciones implementada y probada (vigencia, revocación, cupo y alcance), sin conectar a rutas ni habilitar permisos. No consume usos ni resuelve concurrencia. Próximo corte: identidad administrativa con proveedor establecido, membresía de administrador asignada por servidor (nunca por email o metadata enviada por cliente), sesión revocable y pruebas de acceso. Después: persistencia transaccional y moderación. Revisar recuperación antes de habilitar captura real.
