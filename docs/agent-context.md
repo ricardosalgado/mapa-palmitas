@@ -6,6 +6,10 @@ Production is public at https://mapa-palmitas.vercel.app. The owner has confirme
 
 Read README.md, AGENTS.md, this file, source-catalog-and-research.md and arquitectura-relacional-ejes.md before research or edits. See handoff.md for startup steps, public-viewer-deployment.md for operations and product-backlog.md for continuation.
 
+## Current field release (supersedes previous baseline below)
+
+PR #4 merged normally after CI 50546421120 success; merge SHA b39aad6453657a23f26482eb8a69b1091c0a4cdd. Production dpl_D33TELNht5tVof53E7H8WXBtPNsE READY/PROMOTED, public domain healthy with 699 features/14 layers after deployment. Main CI 50546505323 passed too. Participar is deployed, opening owner-authorized email/WhatsApp externally, no in-app intake or editing. Mock browser QA passed six viewport sizes including contact panel/link targets; actual external app launch/delivery on Android remains owner field verification. No schema, DB data, ACL or secret changes. Documentation-only follow-up may make main newer than the deployed code SHA; no runtime change is implied.
+
 ## Deployed baseline and evidence
 
 - Integrated PRs #1–#3. Approved deployed code: `632e63485345b97b4880bf84f203b9ba704d2e8d`.
