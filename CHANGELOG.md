@@ -2,10 +2,10 @@
 
 Los hitos siguientes conservan cambios y evidencia; las secciones «En preparación» son históricas y quedan superadas por el estado publicado. Los commits y el [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) conservan el proceso completo.
 
-## Preparado localmente — Participar desde el mapa
+## Publicado — Participar desde el mapa
 
 - Acceso Participar con Ricardo Salgado como administrador inicial/facilitador y enlaces autorizados de correo y WhatsApp. Sin envío ni almacenamiento en la aplicación, sin abrir edición.
-- README, guía comunitaria y contribución simplificados: encuentros ocasionales en campo; solicitudes desde Vercel, no GitHub. Publicación de esta interfaz pendiente de integración/despliegue.
+- README, guía comunitaria y contribución simplificados: encuentros ocasionales en campo; solicitudes desde Vercel, no GitHub. Integrado mediante PR #4 y desplegado en Production; health público OK.
 
 ## Visor público operativo — aceptación del propietario
 
