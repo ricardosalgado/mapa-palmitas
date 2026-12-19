@@ -1,14 +1,8 @@
-# Carga inicial y conexión de producción (operación privada)
+# Carga inicial de producción — referencia de una sola vez
 
-## Lo preparado y comprobado
+> **Operación completada. No volver a ejecutar sobre producción.** La carga privada, configuración del reader y publicación ya terminaron; el propietario confirma desktop/Android. Ver [estado vigente](agent-context.md) y [operación](public-viewer-deployment.md). Las instrucciones siguientes conservan el procedimiento de carga inicial para revisión o un destino vacío expresamente autorizado, no mantenimiento ni recuperación de la base actual. No recrear roles, repetir DDL aplicado ni volver a solicitar credenciales.
 
-- PR #2 integrado por el propietario: merge `0320c656a91721274bde83a7be46d96ec6476cf8`.
-- Producción: `mapa-palmitas-prod`, ref `tmwrangjwjoyreuevmfq`, región **us-west-2**, PostgreSQL 17.12, saludable. La región real difiere de staging (us-east-2): usar SIEMPRE el host del dashboard de producción, no copiar el pooler de staging.
-- Preflight encontró `public` vacío y ningún rol `palmitas_viewer`.
-- Se aplicó el esquema inicial versionado de `supabase/migrations/20261216173649_init_palmitas_v11_schema.sql` mediante create_migration (mismo esquema; nombres calificados en public). El listado posterior confirmó versión remota `20261218003843` (nombre `init_palmitas_v11_schema`); es la misma definición inicial del repositorio, no un cambio adicional de estructura. No reproducirla a ciegas.
-- Se aplicó `supabase/operations/20261217_production_viewer_permissions.sql`: lector mínimo, sin contraseña ni membresías elevadas; SELECT en cinco tablas y solo layer_id/estado de contributions. RLS habilitado en las ocho tablas, políticas SELECT solo del reader en seis. No cambios en staging.
-- Auditoría real de catálogos: reader sin INSERT ni elevación/bypass RLS; anon/authenticated sin SELECT; contacto de contributions ilegible al reader; password_set=false. Esto no demuestra login SQL ni conexión de Vercel.
-- **Aún falta:** carga de filas, contraseña del reader, credenciales Production, ensayo de conexión y apertura pública. No afirmar que el mapa está publicado.
+Producción tmwrangjwjoyreuevmfq (us-west-2): 14 layers, 699 features, 25 sources, 26 taxonomy_terms, 2209 feature_taxonomies; otras tres tablas vacías al corte inicial. Migración remota 20261218003843 y operaciones reader/RLS ya aplicadas. Contraseña configurada/rotada privadamente. Los conteos y comparación ordenada coinciden con staging; no equivale a restauración integral comprobada.
 
 ## 1. Cargar los datos desde tu equipo
 
@@ -52,7 +46,7 @@ Comparte solo el resultado de éxito y los conteos, nunca el archivo, la frase n
 
 ### Evidencia del procedimiento
 
-24 tests de política/unidad pasan, incluidos cifrado/tamper, identidad de proyectos, exclusión de tablas privadas, rollback, integridad, secuencias y rechazo de destino no vacío. Además, export/check/apply se ensayaron en dos PostgreSQL embebidos desechables (PGlite) con el DDL real, geometría/contacto sintéticos y FK: huellas coinciden, check revierte filas y apply conserva datos/ajusta secuencias. No se ha ejecutado aún con credenciales reales ni contra la producción remota. El servidor Supabase real sí aceptó el DDL y se auditaron sus permisos.
+24 tests de política/unidad pasan, incluidos cifrado/tamper, identidad de proyectos, exclusión de tablas privadas, rollback, integridad, secuencias y rechazo de destino no vacío. Además, export/check/apply se ensayaron en dos PostgreSQL embebidos desechables (PGlite) con el DDL real, geometría/contacto sintéticos y FK: huellas coinciden, check revierte filas y apply conserva datos/ajusta secuencias. Después de ese ensayo, el propietario confirmó la carga privada real; se comprobaron conteos y comparación ordenada entre bases. La conexión de lectura de Production fue validada por health y APIs. No se ha ensayado una recuperación integral de infraestructura.
 
 ## 2. Preparar el reader y Vercel (privadamente)
 

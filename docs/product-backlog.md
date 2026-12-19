@@ -1,42 +1,43 @@
-# Product backlog — owner observations, 2026-12-17
+# Plan de continuación
 
-## Confirmed baseline
+## Punto de partida
 
-Owner reports the e4759c6 protected Preview now responds OK and works in a desktop browser after configuring the official Supabase database CA. This is owner-reported manual validation, not agent browser E2E. The Android Chrome screenshot shows thematic layers loaded but the map is squeezed between persistent side panels. It does not by itself validate all interaction acceptance tests.
+Visor público operativo; aceptación general del propietario en escritorio y Android. Una aplicación, bases staging/producción aisladas. Edición cerrada. Este plan no autoriza automáticamente cambios de datos, permisos, esquema ni contratación.
 
-## P1 — Mobile map-first layout (implemented, real-device acceptance pending)
+## P0 — Consolidar operación (siguiente hito recomendado)
 
-**Owner direction:** floating/collapsible panels with a draggable expansion pattern, similar to a map bottom sheet. Keep one responsive application, not a separate mobile version.
+- Completar pruebas HTTP negativas en dominio final, con solicitudes vacías y revisión previa de que el bloqueo ocurre antes de cualquier escritura. Evidencia: método/ruta/código esperado 403, sin payloads privados. El script actual es solo local; no redirigirlo a producción sin revisión.
+- Definir responsable, almacenamiento privado, frecuencia y retención de respaldos; ensayar recuperación en base desechable. Aceptación: procedimiento reproducible, conteos/relaciones verificados y tiempos registrados; no tocar staging ni prometer recuperación completa por tener un snapshot parcial.
+- Checklist de release y observación de health/errores/consumo gratuito. Revisar dependencias moderadas/deprecadas por separado, sin upgrades forzados; validar compatibilidad y CI.
+- Decisiones del propietario: licencia del código y política de tags/releases. No requieren duplicar app ni datos.
 
-Implemented with non-modal bottom sheets below 1024px; desktop sidebars remain. Buttons and handle snap between collapsed/partial/expanded states; only filters OR information is shown. Map height reserves sheet space rather than obscuring attribution. Dedicated ResizeObserver maintains the canvas. Keyboard Escape closes and returns focus. Browser layout regression uses synthetic API data and blocks ALL external tile/DEM/font requests; this is not live cartography/DB validation.
+## P1 — Diseñar participación autorizada (antes de programarla)
 
-Acceptance criteria (real Android/virtual-keyboard QA still pending):
+Propuesta: identidad autenticada para administración/moderación; invitaciones de taller temporales o permisos online de un uso, con alcance explícito, caducidad y revocación. Comparar opciones gratuitas y fricción comunitaria antes de elegir proveedor.
 
-- At widths 360, 390, 412 and 768 CSS pixels, the map fills the available viewport and no persistent sidebars squeeze it into a strip or cause horizontal scrolling.
-- Filters/layer browser and feature detail use one active mobile sheet at a time, with collapsed, partial and expanded states. A dedicated handle changes height without accidentally panning the map.
-- Provide equivalent tap buttons for expand/collapse/close; dragging must not be the only interaction. Include labels, keyboard support, focus handling and appropriate minimum touch targets.
-- Header/search/basemap controls adapt to narrow screens; consider safe-area insets, dynamic mobile viewport height, browser chrome and the virtual keyboard.
-- Closing/collapsing detail must not clear filters or move/zoom the map. Selecting a feature must not trap the user behind a full-screen panel.
-- Keep MapLibre container sizing correct (`resize`/ResizeObserver as appropriate); preserve worker setup, boundary/reference non-selection and point/line/polygon visibility toggles.
-- Keep visible attribution and navigation controls clear of the sheet, including landscape mode.
-- Test on real Android Chrome (owner screenshot baseline) and desktop regression, with long feature names, all filters, keyboard open and orientation changes.
+Entregables de diseño: roles y acciones, ciclo de invitación, uso único atómico, controles de abuso, consentimiento de publicación, auditoría sin secretos, colas de moderación, protección CSRF y validación server-side. Distinguir contacto público del lugar y contacto privado del remitente.
 
-## Pilot basemap follow-up
+Aceptación de implementación futura: negar por defecto; probar anónimo, expirado, revocado, fuera de alcance y reutilización concurrente; solo propuestas autorizadas, sin publicación directa; moderación autenticada; impedir privilegios amplios de runtime. Hasta entonces ninguna bandera/env puede habilitar edición.
 
-Owner observed API KEY REQUIRED watermarks in CARTO. The active clear/dark CARTO choices are paused, not worked around with CSS, caching, proxies or hidden attribution. OSM standard is the new initial basemap; existing OpenTopoMap and Esri alternatives remain. This changes the basemap only, not thematic geometry, source data, colors or symbols. Restore CARTO only after an authorized provider configuration and usage terms are verified.
+## P2 — Calidad de datos y modelo territorial
 
-Official OSM raster tile policy checked narrowly on 2026-12-17: https://operations.osmfoundation.org/policies/tiles/ . The pilot uses direct browser HTTPS requests, normal browser cache/referrer behavior, visible copyright attribution and no bulk/offline download or prefetch feature. OSM public tiles are best-effort with no SLA, not an unlimited free production service. Review provider capacity/terms before a large public campaign; do not run automated tile-scraping visual tests.
+- Correcciones con procedencia, fecha, licencia y nivel de certeza; no tratar las 7 filas por verificar como verificadas en campo. Conservar contactos públicos útiles y revisar texto libre sin redacción indiscriminada.
+- Diseñar identidad canónica/membresías para deduplicación entre capas. Primero diagnóstico y plan de migración reversible; no borrar duplicados automáticamente.
+- Relaciones documentales entre instrumentos/versiones/iniciativas y entidades, con evidencia. No inventar geometrías ni restricciones legales.
+- Editor de líneas/polígonos solo tras P1; actualmente la corrección interactiva de geometría es de puntos y las demás geometrías se preservan.
 
-## Public data minimization
+## P3 — Evolución de experiencia
 
-Read-only metadata inventory found 699 features, 14 layers, 25 sources. States: 686 verificado_osm, 6 publicado, 7 por_verificar (uncertainty must remain visible). Eight features have a top-level telefono property; raw nested etiquetas_osm occurs in 686. No contact values were requested or copied into logs/docs.
+Accesibilidad y usabilidad con comunidad, fichas/contactos y filtros según problemas observados. Mantener mapa visible, paneles plegables/arrastrables, atribución, teclado y selección sin saltos en espacio vacío. Usar mocks para regresión y aceptación real proporcional al cambio.
 
-Owner-approved publication policy now includes scalar place/service contact channels: phone/address/house number, website, public email and social links. Known OSM contact tags are explicitly projected; private contribution-author contacts/identities, arbitrary nested tags and unknown fields remain excluded. This supersedes the earlier blanket contact exclusion, without changing stored data. Web links allow HTTP(S) only; phone/mail/WhatsApp links have constrained formats. The production DB is separated for operational stability, NOT for contact redaction. Normalized taxonomy arrays and canonical descriptions/source attribution remain. Raw DB detail and contribution payload endpoints were already blocked/removed. Stored data is unchanged. Free-text descriptions/names/source URLs still need an editorial privacy/content review before broad public launch; an allowlist is not a guarantee that all authored text is safe.
+## Secuencia propuesta
 
-## Remaining release gates
+Cerrar P0 en un PR acotado; acordar diseño P1 en documento/ADR separado; implementar P1 por entregas probadas y revisadas. P2/P3 pueden avanzar como diseño o curación aprobada sin reabrir permisos de edición. Ningún plazo ni coste está comprometido.
 
-1. Owner visual QA of the new OSM default, basemap switching, thematic colors/selection/toggles, empty clicks, worker and current sheets on desktop; mobile acceptance is explicitly open.
-2. Owner approved current editorial texts on 2026-12-17. This closes the editorial approval gate, not legal/field verification or an exhaustive privacy audit; the seven unverified records must not be presented as field verified.
-3. Decide production DB ownership, backup/restore and separation from staging. No automatic conversion of current staging or reseeding.
-4. Confirm public URL, deployment protection/access and usage expectations. No production publication or merge without approval.
-5. Admin-authorized, expiring/single-use workshop invitations are future work, not implemented by an environment toggle or shared password.
+## Preparado para el siguiente paso
+
+La [guía comunitaria](community-pilot.md) permite iniciar sesiones de exploración sin cuentas ni edición. El [diseño de invitaciones](community-access-design.md) está propuesto, no implementado. El [runbook](operations-runbook.md) incluye el nuevo verificador de publicación con confirmación explícita; sus pruebas sintéticas pasan, pero su ejecución real contra Production y el ensayo de restauración siguen pendientes.
+
+## Decisiones confirmadas para comunidad
+
+Ricardo Salgado es administrador inicial y facilitador. Encuentros ocasionales en campo, sin fecha/lugar fijos. Solicitudes desde el mapa en Vercel mediante Participar; seguimiento por sus canales publicados. GitHub no es canal comunitario ni convocatoria de mantenedores. La primera versión del panel abre correo/WhatsApp externos, no almacena aportes. Captura dentro del mapa e invitaciones temporales siguen como fase posterior.

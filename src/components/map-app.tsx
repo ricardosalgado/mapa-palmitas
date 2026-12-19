@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import CommunityPanel from "@/components/community-panel";
 import SheetControls from "@/components/sheet-controls";
 import { SHEET_HEIGHTS, type SheetSize } from "@/lib/mobile-sheet";
 import type { CSSProperties } from "react";
@@ -25,9 +26,10 @@ const MapView = dynamic(() => import("@/components/map-view"), {
   loading: () => <div className="grid h-full place-items-center bg-night-950 text-mist-400">Preparando visor…</div>,
 });
 
-export type PanelId = "detalle" | "aportar" | "importar" | "moderacion" | "investigacion" | "datos" | "nueva-capa" | null;
+export type PanelId = "comunidad" | "detalle" | "aportar" | "importar" | "moderacion" | "investigacion" | "datos" | "nueva-capa" | null;
 
 const PANEL_TITLES: Record<string, string> = {
+  comunidad: "Participar en Mapa vivo",
   detalle: "Ficha del objeto",
   aportar: "Aportar al mapa",
   importar: "Importar GeoJSON / crear capa",
@@ -304,6 +306,9 @@ export default function MapApp() {
             Moderación
           </HeaderButton>
           </>}
+          <HeaderButton active={panel === "comunidad"} onClick={() => setPanel("comunidad")} accent="coral">
+            Participar
+          </HeaderButton>
           <span className="mv-readonly text-xs text-mist-400">Consulta pública · edición cerrada</span>
           <HeaderButton active={panel === "datos"} onClick={() => setPanel("datos")}>
             Datos
@@ -570,6 +575,7 @@ export default function MapApp() {
               </button>
             </div>
             <div id="map-panel-content" className="mv-sheet-content min-h-0 flex-1 overflow-y-auto px-4 py-4">
+              {panel === "comunidad" && <CommunityPanel />}
               {panel === "detalle" && (
                 <DetallePanel
                   readOnly={!EDITING_ENABLED}

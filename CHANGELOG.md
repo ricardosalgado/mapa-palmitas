@@ -1,6 +1,19 @@
 # Historial de desarrollo
 
-Los hitos siguientes describen cambios de código y evidencia, no releases estables ni despliegues públicos. Los commits y el [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) conservan el proceso completo.
+Los hitos siguientes conservan cambios y evidencia; las secciones «En preparación» son históricas y quedan superadas por el estado publicado. Los commits y el [PR #1](https://github.com/ricardosalgado/mapa-palmitas/pull/1) conservan el proceso completo.
+
+## Preparado localmente — Participar desde el mapa
+
+- Acceso Participar con Ricardo Salgado como administrador inicial/facilitador y enlaces autorizados de correo y WhatsApp. Sin envío ni almacenamiento en la aplicación, sin abrir edición.
+- README, guía comunitaria y contribución simplificados: encuentros ocasionales en campo; solicitudes desde Vercel, no GitHub. Publicación de esta interfaz pendiente de integración/despliegue.
+
+## Visor público operativo — aceptación del propietario
+
+- Producción publicada en https://mapa-palmitas.vercel.app, SHA 632e634, deployment dpl_3AYj9cCf3yicq7U6NYwdvLwpVeXF READY/PROMOTED.
+- Health OK, 699 objetos, 14 capas y 25 fuentes comprobados sin login. Propietario confirma funcionamiento en escritorio y Android.
+- Edición sigue cerrada; staging separado y sin modificaciones para QA. Credenciales configuradas/rotadas privadamente, TLS estricto.
+- Handoff/contexto/checklist consolidados; instrucciones de recuperación/importación V1.2 retiradas del flujo activo. Plan de continuación prioriza operación y después diseño de permisos temporales.
+- Pendientes explícitos: prueba HTTP negativa final, política y ensayo integral de recuperación. No se crea tag/release con esta actualización documental.
 
 ## En preparación — Base de producción y carga privada
 
