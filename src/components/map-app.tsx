@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import InformationTabs, { isInformationTab, type InformationTab } from "@/components/information-tabs";
 import CommunityPanel from "@/components/community-panel";
 import SheetControls from "@/components/sheet-controls";
 import { SHEET_HEIGHTS, type SheetSize } from "@/lib/mobile-sheet";
@@ -48,6 +49,10 @@ export default function MapApp() {
   const [hillshade, setHillshade] = useState(false);
   const [terrain3d, setTerrain3d] = useState(false);
   const [panel, setPanelState] = useState<PanelId>(null);
+  const [informationTab, setInformationTab] = useState<InformationTab>("comunidad");
+  const informationButton = useRef<HTMLButtonElement>(null);
+  const informationOpen = isInformationTab(panel);
+  const panelTitle = informationOpen ? "Información" : panel ? PANEL_TITLES[panel] : "";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sheetSize, setSheetSize] = useState<SheetSize>("partial");
   const setPanel = (value: PanelId) => {
@@ -74,6 +79,11 @@ export default function MapApp() {
   const [resultados, setResultados] = useState<(GeoFeature & { anchor: { lon: number; lat: number } })[]>([]);
   const [pickMode, setPickMode] = useState(false);
   const [picked, setPicked] = useState<[number, number] | null>(null);
+  const closePanel = () => {
+    setPanelState(null);
+    setPickMode(false);
+    if (informationOpen) informationButton.current?.focus({ preventScroll: true });
+  };
   const [toast, setToast] = useState<{ tipo: "ok" | "error" | "info"; texto: string } | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -306,16 +316,12 @@ export default function MapApp() {
             Moderación
           </HeaderButton>
           </>}
-          <HeaderButton active={panel === "comunidad"} onClick={() => setPanel("comunidad")} accent="coral">
-            Participar
-          </HeaderButton>
+          <button ref={informationButton} type="button" className="mv-information-trigger rounded-md border border-night-600 px-2.5 py-2 text-xs text-mist-200 hover:border-teal-signal"
+            aria-expanded={informationOpen} aria-controls={informationOpen ? "information-panel" : undefined}
+            onClick={() => informationOpen ? closePanel() : setPanel(informationTab)}>
+            Información
+          </button>
           <span className="mv-readonly text-xs text-mist-400">Consulta pública · edición cerrada</span>
-          <HeaderButton active={panel === "datos"} onClick={() => setPanel("datos")}>
-            Datos
-          </HeaderButton>
-          <HeaderButton active={panel === "investigacion"} onClick={() => setPanel("investigacion")} accent="amber">
-            Investigación
-          </HeaderButton>
         </div>
       </header>
 
@@ -557,24 +563,30 @@ export default function MapApp() {
         </main>
 
         {panel && (
-          <aside aria-label={PANEL_TITLES[panel]} className="mv-details mv-sheet z-20 flex w-[400px] shrink-0 flex-col overflow-hidden border-l border-night-700 bg-night-900">
-            <SheetControls key={panel} title={PANEL_TITLES[panel]} size={sheetSize} setSize={setSheetSize}
-              onClose={() => { setPanel(null); setPickMode(false); }} contentId="map-panel-content" />
+          <aside id={informationOpen ? "information-panel" : undefined} aria-label={panelTitle} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); closePanel(); } }} className="mv-details mv-sheet z-20 flex w-[400px] shrink-0 flex-col overflow-hidden border-l border-night-700 bg-night-900">
+            <SheetControls key={informationOpen ? "information" : panel} title={panelTitle} size={sheetSize} setSize={setSheetSize}
+              onClose={closePanel} contentId="map-panel-content" />
             <div className="mv-desktop-panel-heading flex shrink-0 items-center justify-between border-b border-night-800 px-4 py-3">
               <h2 className="font-display text-[13px] font-bold uppercase tracking-[0.16em] text-mist-100">
-                {PANEL_TITLES[panel]}
+                {panelTitle}
               </h2>
               <button
-                onClick={() => {
-                  setPanel(null);
-                  setPickMode(false);
-                }}
+                onClick={closePanel}
                 className="rounded border border-night-700 px-2 py-0.5 text-[11px] text-mist-400 hover:border-coral hover:text-coral"
               >
                 cerrar ✕
               </button>
             </div>
+            {informationOpen && <InformationTabs current={panel} onChange={tab => {
+              setInformationTab(tab);
+              setPanelState(tab);
+              document.getElementById("map-panel-content")?.scrollTo({ top: 0 });
+            }} />}
             <div id="map-panel-content" className="mv-sheet-content min-h-0 flex-1 overflow-y-auto px-4 py-4">
+              <div id={informationOpen ? "information-content" : undefined}
+                role={informationOpen ? "tabpanel" : undefined}
+                aria-labelledby={informationOpen ? `information-tab-${panel}` : undefined}
+                tabIndex={informationOpen ? 0 : undefined}>
               {panel === "comunidad" && <CommunityPanel />}
               {panel === "detalle" && (
                 <DetallePanel
@@ -696,6 +708,7 @@ export default function MapApp() {
                 />
               )}
               {panel === "investigacion" && <InvestigacionPanel onError={(m) => notify("error", m)} />}
+              </div>
             </div>
           </aside>
         )}

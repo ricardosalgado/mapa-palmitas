@@ -61,3 +61,8 @@ Los hitos siguientes conservan cambios y evidencia; las secciones «En preparaci
 ## Base e investigación anteriores
 
 La base `2a535de` y los snapshots de V1.1/V1.2 preceden la recuperación. Los documentos de traspaso conservan evidencia histórica; sus estados antiguos no sustituyen la portada ni las actualizaciones fechadas más recientes. Modelo y fuentes: `docs/arquitectura-relacional-ejes.md` y `docs/source-catalog-and-research.md`.
+
+## Preparado — Información
+
+- Un solo acceso Información reúne Participar, Datos e Investigación en pestañas. Conserva panel plegable, altura y cámara al cambiar sección, navegación por teclado y regreso al mapa.
+- Barra móvil más compacta; no se añade un modal ni una capa sobre el mapa. Rediseño pendiente de publicación.

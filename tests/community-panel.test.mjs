@@ -11,5 +11,5 @@ test('community entry is independent of editing and uses explicit external conta
   assert.doesNotMatch(panel, /<form|<input|fetch\(|localStorage|sessionStorage/);
   const app = readFileSync(new URL('../src/components/map-app.tsx', import.meta.url), 'utf8');
   assert.match(app, /panel === "comunidad" && <CommunityPanel \/>/);
-  assert.match(app, /setPanel\("comunidad"\)/);
+  assert.match(app, /setPanel\(informationTab\)/);
 });
