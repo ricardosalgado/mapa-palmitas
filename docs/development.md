@@ -56,3 +56,9 @@ POST/PATCH/DELETE, importación, sincronización, aportes y detalle crudo no son
 
 Los despliegues Git automáticos están desactivados en `vercel.json`. Preview usa staging y sigue protegida; Production ya está publicada. Las siguientes publicaciones requieren revisión y despliegue explícito del commit aprobado, con entorno correcto y plan de recuperación. No se publica aquí una URL de preview efímera como si fuera el sitio comunitario definitivo.
 
+
+## Revisión visual sin credenciales
+
+Tras compilar, ejecuta `node --experimental-strip-types scripts/preview-local.mjs`. La Preview del puerto 3000 muestra la interfaz con datos sintéticos y la etiqueta «PREVIEW · DATOS DEMO», sin conexión a bases reales. El renderer del puerto 3101 es interno. Las pestañas y contactos se pueden revisar; no hay envío ni escritura. El fondo cartográfico depende de los proveedores y la conexión del navegador.
+
+En Arena, iniciar con la herramienta de procesos y dejarlo activo para la comprobación humana. No confundir esta vista con producción ni cerrarla automáticamente al terminar las pruebas.

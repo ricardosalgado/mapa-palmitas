@@ -193,12 +193,12 @@ body {
   .mv-app-header p { display: none; }
   .mv-search { width: 100%; min-width: 0; flex-basis: 100%; }
   .mv-search input { min-height: 44px; font-size: 16px; }
-  .mv-header-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; min-width: 0; gap: 4px; }
-  .mv-header-tools > select { grid-column: span 2; min-width: 0; width: 100%; min-height: 44px; }
-  .mv-header-tools > button:nth-last-child(-n+2) { grid-column: span 3; }
+  .mv-header-tools { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px 44px 80px; width: 100%; min-width: 0; gap: 4px; }
+  .mv-header-tools > select { grid-column: auto; min-width: 0; width: 100%; min-height: 44px; }
+  .mv-header-tools > .mv-information-trigger { grid-column: auto; }
   .mv-header-tools > span { display: none; }
   .mv-header-tools button { min-height: 44px; padding: 5px 8px; font-size: 11px; }
-  .mv-mobile-layers { grid-column: span 2; display: block; border: 1px solid #56cfe1; border-radius: 6px; color: #56cfe1; }
+  .mv-mobile-layers { grid-column: auto; display: block; border: 1px solid #56cfe1; border-radius: 6px; color: #56cfe1; }
   .mv-map-body { display: block; }
   .mv-map-main { width: 100%; height: calc(100% - var(--sheet-height)); }
   .mv-sheet { position: absolute; inset: auto 0 0; width: 100%; height: var(--sheet-height);
@@ -225,4 +225,14 @@ body {
   .mv-search { flex-basis: 35%; width: 35%; }
   .mv-header-tools { display: flex; flex: 1; width: auto; flex-wrap: wrap; }
   .mv-header-tools > select { width: 120px; }
+}
+
+/* One non-modal information panel; tabs never consume space when closed. */
+.mv-information-tabs { display: flex; flex-shrink: 0; gap: 2px; padding: 4px 8px;
+  border-bottom: 1px solid var(--color-night-700); }
+.mv-information-tabs button { flex: 1; min-width: 0; min-height: 44px; padding: 6px 2px;
+  font-size: 12px; border-bottom: 2px solid transparent; color: var(--color-mist-400); }
+.mv-information-tabs button[aria-selected="true"] { border-color: #56cfe1; color: #56cfe1; }
+@media (max-width: 1023px) {
+  [data-sheet="collapsed"] .mv-information-tabs { display: none; }
 }

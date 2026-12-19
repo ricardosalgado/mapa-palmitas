@@ -28,6 +28,8 @@ try {
       if (url.pathname === '/api/layers') body = { capas: [layer], grupos: [{ id: 'territorio', nombre: 'Territorio', color: '#f0a202', blurb: 'Prueba' }] };
       else if (url.pathname === '/api/features') body = url.searchParams.has('q') ? { resultados: [feature] } : { capas: { prueba: { type: 'FeatureCollection', features: [feature] } } };
       else if (url.pathname === '/api/stats') body = stats;
+      else if (url.pathname === '/api/research') body = { informe: { resumen: 'Informe sintético', hallazgos: [], comparativa: [], arquitectura: [], roadmapAgentes: [], gobernanza: [], riesgos: [] }, estadoActual: { capas: 1, fuentesRegistradas: 0, objetosEnMapa: 1 } };
+      else if (url.pathname === '/api/sources') body = { fuentes: [] };
       else body = {};
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
@@ -60,13 +62,32 @@ try {
       assert.equal(await page.getByRole('button', { name: 'Capas y filtros', exact: true }).evaluate(el => el === document.activeElement), true);
     }
     // Community requests start in the map; links do not send or store a proposal.
-    await page.getByRole('button', { name: 'Participar', exact: true }).click();
+    await page.getByRole('button', { name: 'Información', exact: true }).click();
     const community = page.getByRole('region', { name: 'Participar en Mapa vivo', exact: true });
     await community.waitFor();
     assert.equal(await community.getByRole('link', { name: /Correo:/ }).getAttribute('href'), 'mailto:ricardosalgadocadena@gmail.com?subject=Mapa%20Palmitas%20%E2%80%94%20participar');
     assert.equal(await community.getByRole('link', { name: /WhatsApp:/ }).getAttribute('href'), 'https://wa.me/573008711507');
     await noOverflow();
+    const tablist = page.getByRole('tablist', { name: 'Secciones de información' });
+    const beforeTabs = await main.boundingBox();
+    const sheetBefore = await page.locator('.mv-map-body').getAttribute('data-sheet');
+    const cameraBefore = await page.locator('.mv-map-coordinates').textContent();
+    await tablist.getByRole('tab', { name: 'Participar', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.getByRole('tab', { name: 'Datos', exact: true }).getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('End');
+    assert.equal(await page.getByRole('tab', { name: 'Investigación', exact: true }).getAttribute('aria-selected'), 'true');
+    await page.getByText('Informe sintético', { exact: true }).waitFor();
+    await page.keyboard.press('Home');
+    assert.equal(await page.getByRole('tab', { name: 'Participar', exact: true }).getAttribute('aria-selected'), 'true');
+    assert.deepEqual(await main.boundingBox(), beforeTabs);
+    assert.equal(await page.locator('.mv-map-body').getAttribute('data-sheet'), sheetBefore);
+    assert.equal(await page.locator('.mv-map-coordinates').textContent(), cameraBefore);
+    await noOverflow();
+    if (process.env.UI_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.UI_SCREENSHOT_DIR}/information-${width}x${height}.png` });
     await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('button', { name: 'Información', exact: true }).getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.getByRole('button', { name: 'Información', exact: true }).evaluate(el => el === document.activeElement), true);
     // Search opens detail, replacing filters on mobile; long text cannot widen it.
     await page.getByRole('textbox', { name: 'Buscar en el mapa' }).fill('Objeto');
     await page.getByRole('button', { name: /Objeto sintético de prueba/ }).click();

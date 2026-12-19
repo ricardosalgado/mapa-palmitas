@@ -61,3 +61,11 @@ README is now a concise public purpose/milestones page, with technical setup mov
 ## Field-interaction release validation
 
 Current branch metadata reconciled non-destructively with origin/main 632e634 using mixed reset; apparent restored changes reduced to actual follow-up files. No branch switch or hard reset. New Participar panel and contact links pass mocked browser QA at 360/390/412/768 portrait, 844 landscape and 1440 desktop with external tiles/fonts/DEM blocked. The local 15-case HTTP denial suite and trailing-slash denial pass. 32 unit/policy tests, typecheck, lint (known font warning), compilation-only build pass. Local test server stopped. These results do not establish final-domain deployment or test external mail/WhatsApp delivery. No remote DB mutation or permission change.
+
+## Información redesign — local follow-up
+
+Owner confirms actual Android test of deployed contact entry. New local UI groups Participar/Datos/Investigación behind one Información trigger and accessible tabs. Tab changes preserve sheet height and camera, support arrows/Home/End and retain last section; Escape restores trigger focus. Mobile toolbar compacted to one row; no new overlay or modal backdrop. Six-size mocked browser QA (with research/source mocks), tab focus/selection, unchanged map rectangle/camera and local write denials pass; 32 policy tests/typecheck/build pass, lint known font warning only. No DB/style/geometry changes. Pending publication of this redesign; do not conflate with already deployed Participar.
+
+## Persistent human-review preview
+
+Owner requires proactive working preview after visual changes and asks that it remain running for human review (previous test server was stopped too early). Added scripts/preview-local.mjs: port 3000 exposes current built UI with synthetic API responses, fixed internal Next renderer on 3101, no real DB or production forwarding, all writes denied. Visible PREVIEW · DATOS DEMO badge. Real browser checks at 390 and 1440 with no API mocking confirm three information tabs, research content and owner contact links load without React errors; external tiles blocked only in automated browser QA. Review process intentionally left running; do not stop at end of turn. No Vercel deployment or DB changes in this follow-up.
