@@ -1,5 +1,7 @@
 # V1.2 map selection fix — 2026-12-17
 
+> Historical implementation evidence and regression recipe. The fix is integrated and the owner has accepted general desktop/Android operation after public launch. Old statements about unavailable browsers/deployment refer to the original check only. Do not enter capture mode on the public viewer: editing remains closed. Detailed original-hit reproduction was not recorded.
+
 ## Scope and evidence
 
 Remote inspection found only `main` at `2a535de`, no `release/v1.2`, tags, releases or PRs. The Drive ZIP `mapa-palmitas-v1.2-dev-2026-12-16.zip` was compared file-by-file before restoration in commit `0fd0fb3`. All existing GeoJSON files were byte-identical. No newer remote source changes were present. The ZIP and extracted scratch files are not tracked.

@@ -59,6 +59,14 @@ try {
       assert.equal(await page.locator('#map-filters').isVisible(), false);
       assert.equal(await page.getByRole('button', { name: 'Capas y filtros', exact: true }).evaluate(el => el === document.activeElement), true);
     }
+    // Community requests start in the map; links do not send or store a proposal.
+    await page.getByRole('button', { name: 'Participar', exact: true }).click();
+    const community = page.getByRole('region', { name: 'Participar en Mapa vivo', exact: true });
+    await community.waitFor();
+    assert.equal(await community.getByRole('link', { name: /Correo:/ }).getAttribute('href'), 'mailto:ricardosalgadocadena@gmail.com?subject=Mapa%20Palmitas%20%E2%80%94%20participar');
+    assert.equal(await community.getByRole('link', { name: /WhatsApp:/ }).getAttribute('href'), 'https://wa.me/573008711507');
+    await noOverflow();
+    await page.keyboard.press('Escape');
     // Search opens detail, replacing filters on mobile; long text cannot widen it.
     await page.getByRole('textbox', { name: 'Buscar en el mapa' }).fill('Objeto');
     await page.getByRole('button', { name: /Objeto sintético de prueba/ }).click();
