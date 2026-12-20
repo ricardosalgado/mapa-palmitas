@@ -1,15 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-
-test('community entry is independent of editing and uses explicit external contact links only', () => {
+test('draft form has no contact links, persistence or fake send path', () => {
   const panel = readFileSync(new URL('../src/components/community-panel.tsx', import.meta.url), 'utf8');
-  assert.match(panel, /https:\/\/wa\.me\/573008711507/);
-  assert.match(panel, /mailto:ricardosalgadocadena@gmail\.com/);
-  assert.match(panel, /noopener noreferrer/);
-  assert.match(panel, /Ricardo Salgado/);
-  assert.doesNotMatch(panel, /<form|<input|fetch\(|localStorage|sessionStorage/);
+  assert.doesNotMatch(panel, /mailto:|wa\.me|fetch\(|localStorage|sessionStorage/);
+  assert.match(panel, /Revisar borrador \(sin enviar\)/);
+  assert.match(panel, /No se ha enviado ni guardado/);
+  assert.match(panel, /name="name"[^>]*required/);
+  assert.match(panel, /name="contribution"[^>]*required/);
   const app = readFileSync(new URL('../src/components/map-app.tsx', import.meta.url), 'utf8');
-  assert.match(app, /panel === "comunidad" && <CommunityPanel \/>/);
-  assert.match(app, /setPanel\(informationTab\)/);
+  assert.match(app, /formatCommunityCoordinates\(coords\)/);
 });

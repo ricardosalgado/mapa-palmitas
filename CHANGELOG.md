@@ -66,3 +66,13 @@ La base `2a535de` y los snapshots de V1.1/V1.2 preceden la recuperación. Los do
 
 - Un solo acceso Información reúne Participar, Datos e Investigación en pestañas. Conserva panel plegable, altura y cámara al cambiar sección, navegación por teclado y regreso al mapa.
 - Barra móvil más compacta; no se añade un modal ni una capa sobre el mapa. Integrado mediante PR #6 y desplegado en Production; health OK.
+
+## En revisión — Formulario de participación
+
+- Sustituye enlaces personales por Nombre y Aporte obligatorios; Correo, Celular/WhatsApp y Coordenadas opcionales. Coordenadas manuales o seleccionadas sobre el mapa.
+- Solo borrador en memoria: validación y revisión sin enviar/guardar. Pendiente de aceptación visual y de implementar recepción protegida; no publicado.
+
+## En desarrollo — Acceso administrativo
+
+- Ruta /administracion con Supabase Auth, sesión verificada por proveedor y membresía por UID configurado en servidor; sin registro público ni permisos de edición.
+- Estado cerrado sin configuración y guía privada de activación en staging. No publicado ni probado con credenciales reales; formulario comunitario aún sin envío.

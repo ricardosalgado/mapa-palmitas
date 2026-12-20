@@ -23,3 +23,7 @@ Recovery from the V1.2 ZIP and PRs #1–#3 are complete. Their prior instruction
 - [Facilitator guide and invitation copy](community-pilot.md).
 - [Proposed community authorization design](community-access-design.md): owner decisions still needed before implementation.
 - [Operational runbook](operations-runbook.md): reviewed payload-free final-domain smoke command and private recovery checklist, neither an installed monitor nor an executed restore.
+
+## Next activation checkpoint
+
+Local administrator authentication code is ready for controlled staging configuration; follow [private activation](administrator-access.md). Do not claim operational login until owner configures a staging Auth user/UID/publishable key privately and real Preview acceptance passes. Arena demo intentionally shows only the unconfigured state. Do not change SQL roles or enable intake in order to test login.
