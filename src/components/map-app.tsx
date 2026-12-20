@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import InformationTabs, { isInformationTab, type InformationTab } from "@/components/information-tabs";
+import { EMPTY_COMMUNITY_DRAFT, parseCommunityCoordinates, formatCommunityCoordinates, type CommunityDraft } from "@/lib/community-form";
 import CommunityPanel from "@/components/community-panel";
 import SheetControls from "@/components/sheet-controls";
 import { SHEET_HEIGHTS, type SheetSize } from "@/lib/mobile-sheet";
@@ -55,7 +56,11 @@ export default function MapApp() {
   const panelTitle = informationOpen ? "Información" : panel ? PANEL_TITLES[panel] : "";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sheetSize, setSheetSize] = useState<SheetSize>("partial");
+  const [communityDraft, setCommunityDraft] = useState<CommunityDraft>({ ...EMPTY_COMMUNITY_DRAFT });
+  const [communityPicking, setCommunityPicking] = useState(false);
+  const communityPoint = parseCommunityCoordinates(communityDraft.coordinates);
   const setPanel = (value: PanelId) => {
+    setCommunityPicking(false);
     setPanelState(value);
     if (value) {
       setFiltersOpen(false);
@@ -81,6 +86,7 @@ export default function MapApp() {
   const [picked, setPicked] = useState<[number, number] | null>(null);
   const closePanel = () => {
     setPanelState(null);
+    setCommunityPicking(false);
     setPickMode(false);
     if (informationOpen) informationButton.current?.focus({ preventScroll: true });
   };
@@ -275,6 +281,7 @@ export default function MapApp() {
           <button className="mv-mobile-layers" aria-controls="map-filters" aria-expanded={filtersOpen} onClick={() => {
             setFiltersOpen(!filtersOpen);
             setPanelState(null);
+            setCommunityPicking(false);
             setSheetSize("partial");
           }}>Capas y filtros</button>
           <select
@@ -529,9 +536,15 @@ export default function MapApp() {
             highlight={selected ? String(selected.properties?.feature_id ?? selected.id) : null}
             focus={focus}
             fitLayer={fitLayer}
-            pickMode={pickMode}
-            pickedPoint={picked}
-            onPick={(coords) => setPicked(coords)}
+            pickMode={pickMode || (panel === "comunidad" && communityPicking)}
+            pickedPoint={panel === "comunidad" && communityPoint.ok ? communityPoint.point : picked}
+            onPick={(coords) => {
+              if (panel === "comunidad" && communityPicking) {
+                setCommunityDraft(previous => ({ ...previous, coordinates: formatCommunityCoordinates(coords) }));
+                setCommunityPicking(false);
+                setSheetSize("partial");
+              } else setPicked(coords);
+            }}
             onSelect={openFeature}
             terrain3d={terrain3d}
             hillshade={hillshade}
@@ -579,6 +592,7 @@ export default function MapApp() {
             </div>
             {informationOpen && <InformationTabs current={panel} onChange={tab => {
               setInformationTab(tab);
+              setCommunityPicking(false);
               setPanelState(tab);
               document.getElementById("map-panel-content")?.scrollTo({ top: 0 });
             }} />}
@@ -587,7 +601,11 @@ export default function MapApp() {
                 role={informationOpen ? "tabpanel" : undefined}
                 aria-labelledby={informationOpen ? `information-tab-${panel}` : undefined}
                 tabIndex={informationOpen ? 0 : undefined}>
-              {panel === "comunidad" && <CommunityPanel />}
+              {panel === "comunidad" && <CommunityPanel draft={communityDraft} onChange={setCommunityDraft}
+                picking={communityPicking} onPick={() => {
+                  setCommunityPicking(!communityPicking);
+                  if (!communityPicking && window.matchMedia("(max-width: 1023px)").matches) setSheetSize("collapsed");
+                }} onClearCoordinates={() => { setCommunityDraft(previous => ({ ...previous, coordinates: "" })); setCommunityPicking(false); }} />}
               {panel === "detalle" && (
                 <DetallePanel
                   readOnly={!EDITING_ENABLED}

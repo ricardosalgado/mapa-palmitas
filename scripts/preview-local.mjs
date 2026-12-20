@@ -19,7 +19,7 @@ const stats = { resumen: { capas: 1, objetos: 1, verificados: 0, porVerificar: 1
   porCapa: [{ slug: layer.slug, nombre: layer.nombre, grupo: 'territorio', total: 1 }],
   porGrupo: [], porEstado: [{ estado: 'por_verificar', total: 1 }], porVereda: [], aportes: [], actividad: [], importaciones: [] };
 const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(internalPort)], {
-  stdio: 'inherit', env: { ...process.env, DATABASE_URL: 'postgresql://demo:demo@192.0.2.1:5432/unused?sslmode=verify-full' },
+  stdio: 'inherit', env: { ...process.env, SUPABASE_AUTH_URL: '', SUPABASE_AUTH_PUBLISHABLE_KEY: '', PALMITAS_ADMIN_USER_ID: '', DATABASE_URL: 'postgresql://demo:demo@192.0.2.1:5432/unused?sslmode=verify-full' },
 });
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://preview.local');
